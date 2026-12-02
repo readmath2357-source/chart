@@ -31,6 +31,10 @@ button svg{width:18px;height:18px;stroke:currentColor;fill:none;stroke-width:1.8
 #ov{position:absolute;left:0;top:0;pointer-events:none;z-index:3}
 .plab{position:absolute;left:8px;z-index:4;font-size:12px;color:var(--dim);pointer-events:none;font-variant-numeric:tabular-nums}
 .plab i{font-style:normal;margin-left:6px}
+.plab b{font-weight:400;margin-left:6px}
+#labO{line-height:18px;white-space:nowrap}
+#labO .ohl b:first-child{margin-left:0}
+@media(max-width:600px){#labO{font-size:11px}#labO b{margin-left:4px}}
 #wrap.drawing{cursor:crosshair}
 .modal{position:fixed;inset:0;background:#0009;display:none;align-items:center;justify-content:center;z-index:20;padding:16px}
 .modal.open{display:flex}
@@ -60,6 +64,7 @@ h3{font-size:14px;margin:16px 0 4px;color:var(--dim);font-weight:600}
 .sty select{padding:0 6px}
 .chk{display:flex;align-items:center;gap:6px;margin:0;color:var(--ink);font-size:13px}
 input[type=checkbox]{width:20px;height:20px;padding:0;accent-color:var(--acc)}
+#srvTag{display:none;align-items:center;gap:5px;font-size:12px;color:var(--dim);white-space:nowrap;padding:0 6px}
 .empty{color:var(--dim);font-size:13px;padding:10px 0}
 @media(max-width:700px){.lbl{display:none}header{gap:2px;padding:4px 6px}.grp{padding:0 3px}button{padding:0 7px}}
 </style>
@@ -78,6 +83,7 @@ input[type=checkbox]{width:20px;height:20px;padding:0;accent-color:var(--acc)}
   <div class="grp" id="colors"></div>
   <div class="spacer"></div>
   <span id="stat"><span class="dot" id="dot"></span><span id="stxt">연결 중</span></span>
+  <span id="srvTag"></span>
   <div class="grp">
     <button id="addAlert" title="알림 추가"><svg viewBox="0 0 24 24"><path d="M6 17V11a6 6 0 0112 0v6l2 2H4zM10 21h4"/></svg><span class="lbl">알림</span></button>
     <button id="openList" title="알림 목록"><svg viewBox="0 0 24 24"><path d="M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01"/></svg><span class="lbl" id="alCount">목록</span></button>
@@ -88,6 +94,8 @@ input[type=checkbox]{width:20px;height:20px;padding:0;accent-color:var(--acc)}
   <div id="chart"></div>
   <canvas id="ov"></canvas>
   <div class="plab" id="lab0">ETH/USDT · Binance</div>
+  <div class="plab" id="labO"></div>
+  <div class="plab" id="labA"></div>
   <div class="plab" id="lab1"></div>
   <div class="plab" id="lab2"></div>
   <div id="diag"></div>
@@ -97,7 +105,7 @@ input[type=checkbox]{width:20px;height:20px;padding:0;accent-color:var(--acc)}
   <h2>알림 만들기</h2>
   <label for="aKind">조건</label>
   <select id="aKind">
-    <option value="price_line">가격이 내가 그린 선을 돌파</option>
+    <option value="price_line">내가 그린 선을 돌파 (그린 칸의 가격·Fisher·RSI)</option>
     <option value="rsi">RSI가 기준값을 돌파</option>
     <option value="fisher_cross">Fisher가 시그널선과 교차</option>
     <option value="fisher_level">Fisher가 기준값을 돌파</option>
@@ -132,6 +140,10 @@ input[type=checkbox]{width:20px;height:20px;padding:0;accent-color:var(--acc)}
     <div><label for="sRl">RSI 기간</label><input id="sRl" type="number" min="2" max="200"></div>
   </div>
   <div class="row">
+    <div><label for="sAl">ATR 기간</label><input id="sAl" type="number" min="1" max="200"></div>
+    <div><label class="chk" style="height:40px;margin-top:34px"><input type="checkbox" id="sAs"> ATR % 표시</label></div>
+  </div>
+  <div class="row">
     <div><label for="sHi">RSI 과매수선</label><input id="sHi" type="number" min="50" max="100"></div>
     <div><label for="sLo">RSI 과매도선</label><input id="sLo" type="number" min="0" max="50"></div>
   </div>
@@ -140,7 +152,12 @@ input[type=checkbox]{width:20px;height:20px;padding:0;accent-color:var(--acc)}
   <h3>지표 표시 (바꾸면 바로 적용)</h3>
   <div id="styBox"></div>
   <div class="acts" style="justify-content:flex-start;margin-top:8px"><button class="btn" id="styReset">모양·표시 기본값으로</button></div>
-  <h3>텔레그램 알림</h3>
+  <h3>서버 알림 (폰이 꺼져 있어도 받기)</h3>
+  <label for="sSrv">서버 주소</label><input id="sSrv" autocomplete="off" inputmode="url" placeholder="https://eth-alerts.내이름.workers.dev">
+  <label for="sKey">비밀번호</label><input id="sKey" type="password" autocomplete="off" placeholder="서버에 정한 API_KEY">
+  <div class="acts" style="justify-content:flex-start;margin-top:8px"><button class="btn" id="srvCheck">연결 확인</button><button class="btn" id="srvTest">서버 테스트 알림</button><button class="btn" id="srvOff">연결 끊기</button></div>
+  <p class="note" id="srvRes">연결하면 선·알림이 PC와 폰에서 같이 보이고, 알림은 서버가 1분마다 확인해 텔레그램으로 보냅니다.</p>
+  <h3>텔레그램 알림 (서버 없이 이 화면에서 직접 보낼 때)</h3>
   <label for="sTok">봇 토큰</label><input id="sTok" autocomplete="off" placeholder="123456789:AA...">
   <label for="sChat">채팅 ID</label><input id="sChat" autocomplete="off" placeholder="숫자">
   <div class="acts" style="justify-content:flex-start;margin-top:8px"><button class="btn" id="findChat">채팅 ID 자동 찾기</button><button class="btn" id="tgTest">테스트 전송</button></div>
@@ -181,7 +198,7 @@ const DEF_STY = {
   fg: { show: true, color: '#3a4152', style: 2 }, rg: { show: true, color: '#3a4152', style: 2 }
 };
 const mergeSty = s => Object.fromEntries(Object.keys(DEF_STY).map(k => [k, { ...DEF_STY[k], ...((s || {})[k] || {}) }]));
-const S = Object.assign({ tf: '1h', fisherLen: 20, rsiLen: 20, rsiHi: 70, rsiLo: 30, tgToken: '', tgChat: '', color: COLORS[0], v: 0 }, LS.get('settings', {}));
+const S = Object.assign({ tf: '1h', fisherLen: 20, rsiLen: 20, rsiHi: 70, rsiLo: 30, atrLen: 20, atrShow: true, tgToken: '', tgChat: '', color: COLORS[0], v: 0 }, LS.get('settings', {}));
 const DEF_LOOK = { bg: '#0f1218', up: '#26a69a', dn: '#ef5350', grid: true };
 S.sty = mergeSty(S.sty);
 S.look = { ...DEF_LOOK, ...(S.look || {}) };
@@ -189,11 +206,23 @@ if (S.v < 2) { S.fisherLen = 20; S.rsiLen = 20; S.v = 2; }
 let drawings = LS.get('drawings', []);
 let alerts = LS.get('alerts', []);
 let alertLog = LS.get('log', []);
+alerts.forEach(a => { if (!a.ver) a.ver = Date.now(); });
 let nextId = Math.max(0, ...drawings.map(d => d.id), ...alerts.map(a => a.id)) + 1;
-const saveAll = () => { LS.set('settings', S); LS.set('drawings', drawings); LS.set('alerts', alerts); LS.set('log', alertLog.slice(0, 30)); };
+const saveAll = () => { LS.set('settings', S); LS.set('drawings', drawings); LS.set('alerts', alerts); LS.set('log', alertLog.slice(0, 30)); onLocalSave(); };
 const fmt = (v, d = 2) => v == null || isNaN(v) ? '—' : v.toLocaleString('en-US', { minimumFractionDigits: d, maximumFractionDigits: d });
 
 /* ---------- 지표 ---------- */
+function calcATR(bars, len) { // 가격 대비 % (Wilder 평균, ATR ÷ 종가 × 100)
+  const n = bars.length, out = new Array(n).fill(null); if (n < len) return out;
+  let atr = 0;
+  for (let i = 0; i < n; i++) {
+    const b = bars[i], pc = i ? bars[i - 1].close : b.close;
+    const tr = Math.max(b.high - b.low, Math.abs(b.high - pc), Math.abs(b.low - pc));
+    if (i < len) { atr += tr; if (i === len - 1) { atr /= len; out[i] = atr / b.close * 100; } }
+    else { atr = (atr * (len - 1) + tr) / len; out[i] = atr / b.close * 100; }
+  }
+  return out;
+}
 function calcRSI(c, len) {
   const out = new Array(c.length).fill(null);
   if (c.length <= len) return out;
@@ -287,29 +316,33 @@ const SOURCES = [
 let srcIdx = 0; const srcErr = {};
 
 class Feed {
-  constructor(tf) { this.tf = tf; this.iv = TFS[tf]; this.bars = []; this.subs = new Set(); this.ready = false; this.dead = false; this.retry = 0; this.busy = false; this.noMore = false; this.cache = null; }
+  constructor(tf) { this.tf = tf; this.iv = TFS[tf]; this.bars = []; this.subs = new Set(); this.ready = false; this.dead = false; this.retry = 0; this.busy = false; this.noMore = false; this.cache = null; this.starting = false; this.lastMsg = Date.now(); this.timer = null; this.close = null; }
+  sched(ms) { clearTimeout(this.timer); if (!this.dead) this.timer = setTimeout(() => this.start(), ms); }
   async start() {
+    if (this.dead || this.starting) return;
+    this.starting = true; clearTimeout(this.timer);
+    let src = null, fresh = null;
+    try {
+      for (let k = 0; k < SOURCES.length && !fresh; k++) {
+        const i = (srcIdx + k) % SOURCES.length, so = SOURCES[i];
+        try { const r = await so.fetch(this.tf); if (!r.length) throw new Error('데이터 없음'); fresh = r; src = so; srcIdx = i; delete srcErr[so.name]; }
+        catch (e) { srcErr[so.name] = e.message; }
+      }
+    } finally { this.starting = false; }
     if (this.dead) return;
-    for (let k = 0; k < SOURCES.length; k++) {
-      const i = (srcIdx + k) % SOURCES.length, src = SOURCES[i];
-      try {
-        const fresh = await src.fetch(this.tf);
-        if (this.dead) return;
-        if (!fresh.length) throw new Error('데이터 없음');
-        srcIdx = i; this.src = src; delete srcErr[src.name];
-        if (this.bars.length) { const t0 = fresh[0].time; this.bars = this.bars.filter(b => b.time < t0).concat(fresh); } else this.bars = fresh;
-        this.ready = true; this.cache = null; this.emit('reset', {});
-        $('lab0').textContent = 'ETH/USDT · ' + src.name;
-        this.connect();
-        return;
-      } catch (e) { srcErr[src.name] = e.message; }
-    }
-    status(false, '데이터 연결 실패', true);
-    setTimeout(() => this.start(), Math.min(30000, 3000 * 2 ** this.retry++));
+    if (!fresh) { status(false, '데이터 연결 실패', true); this.sched(Math.min(15000, 2000 * 2 ** Math.min(this.retry++, 3))); return; }
+    this.src = src;
+    if (this.bars.length) { const t0 = fresh[0].time; this.bars = this.bars.filter(b => b.time < t0).concat(fresh); } else this.bars = fresh;
+    this.ready = true; this.cache = null; this.emit('reset', {});
+    if (cf === this) $('lab0').textContent = 'ETH/USDT · ' + src.name;
+    this.connect();
   }
   connect() {
     if (this.dead) return;
+    if (this.close) { this.close(); this.close = null; }
+    this.lastMsg = Date.now();
     this.close = this.src.ws(this.tf, (b, closed) => {
+      this.lastMsg = Date.now();
       const last = this.bars[this.bars.length - 1];
       let type;
       if (last && last.time === b.time) { this.bars[this.bars.length - 1] = b; type = 'tick'; }
@@ -317,7 +350,12 @@ class Feed {
       else return;
       this.retry = 0; this.cache = null;
       this.emit(type, { closed: !!closed });
-    }, () => { if (this.dead) return; status(false, '재연결 중'); setTimeout(() => this.start(), Math.min(30000, 1000 * 2 ** this.retry++)); });
+    }, () => { if (this.dead) return; status(false, '재연결 중'); this.sched(Math.min(15000, 1000 * 2 ** Math.min(this.retry++, 4))); });
+  }
+  revive() {
+    if (this.dead || this.starting) return;
+    if (this.close) { this.close(); this.close = null; }
+    this.retry = 0; status(false, '재연결 중'); this.start();
   }
   async loadMore() {
     if (this.busy || this.noMore || !this.src || !this.bars.length || this.bars.length > 15000) return;
@@ -330,7 +368,7 @@ class Feed {
     } catch (e) {} finally { this.busy = false; }
   }
   ind() {
-    if (!this.cache) { const fi = calcFisher(this.bars, S.fisherLen); this.cache = { fish: fi.f, trig: fi.t, rsi: calcRSI(this.bars.map(b => b.close), S.rsiLen) }; }
+    if (!this.cache) { const fi = calcFisher(this.bars, S.fisherLen); this.cache = { fish: fi.f, trig: fi.t, rsi: calcRSI(this.bars.map(b => b.close), S.rsiLen), atr: calcATR(this.bars, S.atrLen) }; }
     return this.cache;
   }
   emit(type, info) { for (const fn of this.subs) fn(type, info, this); }
@@ -347,10 +385,18 @@ function status(ok, txt, diag) {
   $('stxt').textContent = ok ? '실시간' : txt;
   const box = $('diag');
   if (!diag) { box.style.display = 'none'; return; }
-  const where = location.protocol === 'file:' ? '내 PC 파일로 열림 (정상)' : location.protocol.startsWith('http') ? location.host : location.protocol;
-  box.innerHTML = `<b>시세 서버에 접속하지 못했습니다</b><br>${SOURCES.map(s => `${esc(s.name)}: ${esc(srcErr[s.name] || '확인 전')}`).join('<br>')}<br>열린 위치: ${esc(where)}<br><small>휴대폰 미리보기나 앱 안에서 열면 인터넷 접속이 막힙니다. PC 크롬에서 파일을 직접 열어 주세요. 30초 안에 자동으로 다시 시도합니다.</small>`;
+  const hint = location.protocol === 'file:' ? '휴대폰 미리보기나 앱 안에서 열면 인터넷 접속이 막힙니다. PC 크롬에서 파일을 직접 열어 주세요.' : '인터넷이 잠깐 끊겼거나 절전으로 페이지가 멈췄을 때 나타납니다. 와이파이/데이터를 확인하고 VPN이나 광고 차단 앱이 있으면 끈 뒤 아래 버튼을 눌러 주세요. 자동으로도 계속 다시 시도합니다.';
+  box.innerHTML = `<b>시세 서버에 접속하지 못했습니다</b><br>${SOURCES.map(s => `${esc(s.name)}: ${esc(srcErr[s.name] || '확인 전')}`).join('<br>')}<br><small>${hint}</small><br><button class="btn pri" id="retryNow" style="margin-top:8px">지금 다시 시도</button>`;
   box.style.display = 'block';
 }
+
+const reviveAll = () => { for (const k in feeds) feeds[k].feed.revive(); };
+const staleCheck = ms => { for (const k in feeds) { const f = feeds[k].feed; if (f.ready && Date.now() - f.lastMsg > ms) f.revive(); } };
+document.addEventListener('visibilitychange', () => { if (!document.hidden) staleCheck(10000); });
+window.addEventListener('pageshow', () => staleCheck(10000));
+window.addEventListener('online', reviveAll);
+setInterval(() => { if (!document.hidden) staleCheck(45000); }, 10000);
+$('diag').addEventListener('click', e => { if (e.target.id === 'retryNow') reviveAll(); });
 
 /* ---------- 차트 ---------- */
 const wrap = $('wrap');
@@ -423,8 +469,14 @@ function onChartFeed(type, info, f) {
   }
 }
 function setLabels(I, i) {
-  $('lab1').innerHTML = `Fisher ${S.fisherLen}<i style="color:${S.sty.fish.color}">${fmt(I.fish[i])}</i><i style="color:${S.sty.trig.color}">${fmt(I.trig[i])}</i>`;
-  $('lab2').innerHTML = `RSI ${S.rsiLen}<i style="color:${S.sty.rsi.color}">${fmt(I.rsi[i])}</i>`;
+  $('lab1').innerHTML = `<i style="color:${S.sty.fish.color};margin-left:0">${fmt(I.fish[i])}</i><i style="color:${S.sty.trig.color}">${fmt(I.trig[i])}</i>`;
+  $('lab2').innerHTML = `<i style="color:${S.sty.rsi.color};margin-left:0">${fmt(I.rsi[i])}</i>`;
+  $('labA').innerHTML = S.atrShow && I.atr[i] != null ? `<i style="color:#f0b90b;margin-left:0">${fmt(I.atr[i])}%</i>` : '';
+  const bar = cf && cf.bars[i];
+  if (bar) {
+    const d = bar.close - bar.open, pc = bar.open ? d / bar.open * 100 : 0, c = d >= 0 ? 'var(--up)' : 'var(--dn)', sg = d >= 0 ? '+' : '';
+    $('labO').innerHTML = `<div class="ohl"><b>시</b><i style="color:${c}">${fmt(bar.open)}</i><b>고</b><i style="color:${c}">${fmt(bar.high)}</i><b>저</b><i style="color:${c}">${fmt(bar.low)}</i><b>종</b><i style="color:${c}">${fmt(bar.close)}</i></div><div style="color:${c}">${sg}${fmt(d)} (${sg}${pc.toFixed(2)}%)</div>`;
+  } else $('labO').innerHTML = '';
 }
 chart.subscribeCrosshairMove(p => {
   if (!cf || !cf.ready) return;
@@ -466,8 +518,10 @@ function l2t(l) {
   if (l <= 0) return b[0].time + l * cf.iv;
   const i = Math.floor(l); return b[i].time + (l - i) * (b[i + 1].time - b[i].time);
 }
-const toXY = pt => { const l = t2l(pt.t); const x = l == null ? null : chart.timeScale().logicalToCoordinate(l); const y = candle.priceToCoordinate(pt.p); return x == null || y == null ? null : { x, y }; };
-const fromXY = (x, y) => { const l = chart.timeScale().coordinateToLogical(x); const p = candle.coordinateToPrice(y); return l == null || p == null ? null : { t: l2t(l), p }; };
+const PSER = [candle, fishS, rsiS], PNAME = ['가격', 'Fisher', 'RSI'];
+let geo = [{ top: 0, h: 0 }, { top: 0, h: 0 }, { top: 0, h: 0 }]; // 각 칸의 위치(위에서부터 px)
+const toXY = (pt, pn = 0) => { const l = t2l(pt.t); const x = l == null ? null : chart.timeScale().logicalToCoordinate(l); const y = PSER[pn].priceToCoordinate(pt.p); return x == null || y == null ? null : { x, y: y + geo[pn].top }; };
+const fromXY = (x, y, pn = 0) => { const l = chart.timeScale().coordinateToLogical(x); const p = PSER[pn].coordinateToPrice(y - geo[pn].top); return l == null || p == null ? null : { t: l2t(l), p }; };
 
 /* ---------- 그리기 ---------- */
 const ov = $('ov'), ctx = ov.getContext('2d');
@@ -482,11 +536,12 @@ function delSel() { if (selId == null) return; drawings = drawings.filter(d => d
 $('del').onclick = delSel;
 
 const local = e => { const r = wrap.getBoundingClientRect(); const s = e.touches ? e.touches[0] || e.changedTouches[0] : e; return { x: s.clientX - r.left, y: s.clientY - r.top }; };
-const inArea = p => p.x >= 0 && p.y >= 0 && p.x < area.w && p.y < area.h;
+const paneAt = p => { if (p.x < 0 || p.x >= area.w) return -1; for (let i = 0; i < 3; i++) if (p.y >= geo[i].top && p.y < geo[i].top + geo[i].h) return i; return -1; };
+const inArea = p => paneAt(p) >= 0;
 function segDist(p, a, b) { const dx = b.x - a.x, dy = b.y - a.y, L = dx * dx + dy * dy; let t = L ? ((p.x - a.x) * dx + (p.y - a.y) * dy) / L : 0; t = Math.max(0, Math.min(1, t)); return Math.hypot(p.x - a.x - t * dx, p.y - a.y - t * dy); }
 function hit(p) {
   for (let i = drawings.length - 1; i >= 0; i--) {
-    const d = drawings[i], a = toXY(d.p1), b = toXY(d.p2); if (!a || !b) continue;
+    const d = drawings[i], pn = d.pane || 0, a = toXY(d.p1, pn), b = toXY(d.p2, pn); if (!a || !b) continue;
     if (d.id === selId) { if (Math.hypot(p.x - a.x, p.y - a.y) < 10) return { d, part: 'p1' }; if (Math.hypot(p.x - b.x, p.y - b.y) < 10) return { d, part: 'p2' }; }
     if (segDist(p, a, b) < 8) return { d, part: 'body' };
   }
@@ -497,7 +552,7 @@ wrap.addEventListener('pointerdown', e => {
   const p = local(e); down = { ...p, at: Date.now() };
   if (tool !== 'cursor' || !inArea(p) || !cf.ready) return;
   const h = hit(p);
-  if (h) { selId = h.d.id; drag = { h, start: fromXY(p.x, p.y), p1: { ...h.d.p1 }, p2: { ...h.d.p2 } }; blockChart = true; }
+  if (h) { selId = h.d.id; drag = { h, start: fromXY(p.x, p.y, h.d.pane || 0), p1: { ...h.d.p1 }, p2: { ...h.d.p2 } }; blockChart = true; }
 }, true);
 const stopIfDrag = e => { if (blockChart) { e.stopPropagation(); if (e.cancelable && e.type === 'touchstart') e.preventDefault(); } };
 wrap.addEventListener('mousedown', stopIfDrag, true);
@@ -505,7 +560,7 @@ wrap.addEventListener('touchstart', stopIfDrag, { capture: true, passive: false 
 window.addEventListener('pointermove', e => {
   const p = local(e);
   if (drag) {
-    const q = fromXY(p.x, p.y); if (!q || !drag.start) return;
+    const q = fromXY(p.x, p.y, drag.h.d.pane || 0); if (!q || !drag.start) return;
     const d = drag.h.d;
     if (drag.h.part === 'body') { const dt = q.t - drag.start.t, dp = q.p - drag.start.p; d.p1 = { t: drag.p1.t + dt, p: drag.p1.p + dp }; d.p2 = { t: drag.p2.t + dt, p: drag.p2.p + dp }; }
     else d[drag.h.part] = q;
@@ -521,10 +576,10 @@ window.addEventListener('pointerup', e => {
   const click = Math.hypot(p.x - down.x, p.y - down.y) < 6 && Date.now() - down.at < 600; down = null;
   if (!click || !inArea(p) || !cf || !cf.ready) return;
   if (tool === 'cursor') { const h = hit(p); selId = h ? h.d.id : null; if (h) { S.color = h.d.color; markColor(); } return; }
-  let q = fromXY(p.x, p.y); if (!q) return;
-  if (!pending) { pending = q; hover = p; return; }
+  if (!pending) { const pn = paneAt(p), q0 = fromXY(p.x, p.y, pn); if (!q0) return; pending = { ...q0, pane: pn }; hover = p; return; }
+  const q = fromXY(p.x, p.y, pending.pane); if (!q) return;
   if (e.shiftKey && tool !== 'arrow') q.p = pending.p;
-  const d = { id: nextId++, type: tool, p1: pending, p2: q, color: S.color };
+  const d = { id: nextId++, type: tool, pane: pending.pane, p1: { t: pending.t, p: pending.p }, p2: q, color: S.color };
   drawings.push(d); selId = d.id; pending = null; saveAll(); setTool('cursor');
 });
 window.addEventListener('keydown', e => {
@@ -549,31 +604,36 @@ function drawSeg(a, b, d, sel) {
 function render() {
   requestAnimationFrame(render);
   let w = 0, h = 0, panes;
-  try { panes = chart.panes(); w = wrap.clientWidth - chart.priceScale('right').width(); h = panes[0].getHeight(); } catch (e) { return; }
+  try { panes = chart.panes(); w = wrap.clientWidth - chart.priceScale('right').width(); h = wrap.clientHeight; } catch (e) { return; }
+  const wr = wrap.getBoundingClientRect();
+  for (let i = 0; i < 3; i++) { const el = panes[i] && panes[i].getHTMLElement(); if (el) geo[i] = { top: el.getBoundingClientRect().top - wr.top, h: panes[i].getHeight() }; }
   const dpr = window.devicePixelRatio || 1;
-  if (w !== area.w || h !== area.h || ov.width !== Math.round(w * dpr)) {
+  if (w !== area.w || h !== area.h || ov.width !== Math.round(w * dpr) || ov.height !== Math.round(h * dpr)) {
     area = { w, h }; ov.width = Math.round(w * dpr); ov.height = Math.round(h * dpr); ov.style.width = w + 'px'; ov.style.height = h + 'px';
   }
-  const h1 = panes[1] ? panes[1].getHeight() : 0;
-  $('lab0').style.top = '6px'; $('lab1').style.top = (h + 6) + 'px'; $('lab2').style.top = (h + h1 + 7) + 'px';
+  $('lab0').style.top = '6px'; $('labO').style.top = '24px'; $('labA').style.top = '62px'; $('lab1').style.top = (geo[1].top + 6) + 'px'; $('lab2').style.top = (geo[2].top + 7) + 'px';
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, w, h);
   if (!cf || !cf.ready) return;
   const withAlert = new Set(alerts.filter(a => a.active && a.lineId != null).map(a => a.lineId));
   const showNum = $('mAlert').classList.contains('open');
   ctx.font = '11px system-ui,sans-serif';
+  const clip = pn => { ctx.save(); ctx.beginPath(); ctx.rect(0, geo[pn].top, w, geo[pn].h); ctx.clip(); };
   for (const d of drawings) {
-    const a = toXY(d.p1), b = toXY(d.p2); if (!a || !b) continue;
-    drawSeg(a, b, d, d.id === selId);
+    const pn = d.pane || 0, a = toXY(d.p1, pn), b = toXY(d.p2, pn); if (!a || !b) continue;
+    clip(pn); drawSeg(a, b, d, d.id === selId);
     if (showNum || d.id === selId || withAlert.has(d.id)) {
       const txt = '#' + d.id + (withAlert.has(d.id) ? ' 알림' : '');
       const lx = Math.min(a.x, b.x) === a.x ? a.x : b.x, ly = Math.min(a.x, b.x) === a.x ? a.y : b.y;
       ctx.fillStyle = d.color; ctx.fillText(txt, lx + 6, ly - 7);
     }
+    ctx.restore();
   }
   if (pending) {
-    const a = toXY(pending); let b = hover;
+    const pn = pending.pane, a = toXY(pending, pn); let b = hover;
+    clip(pn);
     if (a && b) { if (tool !== 'arrow' && window.event && window.event.shiftKey) b = { x: b.x, y: a.y }; drawSeg(a, b, { type: tool, color: S.color }, false); }
     if (a) { ctx.beginPath(); ctx.arc(a.x, a.y, 3.5, 0, 7); ctx.fillStyle = S.color; ctx.fill(); }
+    ctx.restore();
   }
 }
 requestAnimationFrame(render);
@@ -583,7 +643,12 @@ const lineVal = (d, t) => { const t1 = d.p1.t, t2 = d.p2.t; if (t1 === t2) retur
 function valuesAt(a, f, i, price) {
   const b = f.bars[i]; if (!b) return null;
   const I = f.ind();
-  if (a.kind === 'price_line') { const d = drawings.find(d => d.id === a.lineId); if (!d) return null; const lv = lineVal(d, b.time); return lv == null ? null : [price != null ? price : b.close, lv]; }
+  if (a.kind === 'price_line') {
+    const d = drawings.find(d => d.id === a.lineId); if (!d) return null;
+    const lv = lineVal(d, b.time), pn = d.pane || 0;
+    const base = pn === 1 ? I.fish[i] : pn === 2 ? I.rsi[i] : (price != null ? price : b.close);
+    return lv == null || base == null ? null : [base, lv];
+  }
   if (a.kind === 'rsi') return I.rsi[i] == null ? null : [I.rsi[i], a.level];
   if (a.kind === 'fisher_cross') return I.fish[i] == null || I.trig[i] == null ? null : [I.fish[i], I.trig[i]];
   if (a.kind === 'fisher_level') return I.fish[i] == null ? null : [I.fish[i], a.level];
@@ -594,7 +659,7 @@ function crossed(prev, cur, dir) {
 }
 const rt = {}; // 알림별 실시간 직전값
 function onAlertFeed(type, info, f) {
-  if (type === 'reset' || type === 'prepend') return;
+  if (type === 'reset' || type === 'prepend' || serverOn()) return;
   const n = f.bars.length;
   for (const a of alerts) {
     if (!a.active || a.tf !== f.tf) continue;
@@ -615,7 +680,7 @@ function onAlertFeed(type, info, f) {
 }
 function describe(a) {
   const dir = { up: '상향 돌파', down: '하향 돌파', any: '돌파' }[a.dir];
-  if (a.kind === 'price_line') return `가격이 선 #${a.lineId} ${dir}`;
+  if (a.kind === 'price_line') { const d = drawings.find(d => d.id === a.lineId); return `${!d || !d.pane ? '가격이' : d.pane === 1 ? 'Fisher가' : 'RSI가'} 선 #${a.lineId} ${dir}`; }
   if (a.kind === 'rsi') return `RSI(${S.rsiLen}) ${a.level} ${dir}`;
   if (a.kind === 'fisher_cross') return `Fisher가 시그널선 ${{ up: '상향', down: '하향', any: '' }[a.dir]} 교차`.replace('  ', ' ');
   return `Fisher(${S.fisherLen}) ${a.level} ${dir}`;
@@ -633,7 +698,7 @@ function fire(a, f, barT, hitDir) {
   tgSend(text).then(r => { if (!r.ok && S.tgToken) toast('텔레그램 전송 실패: ' + r.reason); });
 }
 function syncAlertFeeds() {
-  const need = new Set(alerts.filter(a => a.active).map(a => a.tf));
+  const need = new Set(serverOn() ? [] : alerts.filter(a => a.active).map(a => a.tf));
   for (const tf of Object.keys(alertSubs)) if (!need.has(tf)) { release(tf, onAlertFeed); delete alertSubs[tf]; }
   for (const tf of need) if (!alertSubs[tf]) { alertSubs[tf] = true; acquire(tf, onAlertFeed); }
   const act = alerts.filter(a => a.active).length;
@@ -672,7 +737,7 @@ $('aLevel').oninput = () => { $('aLevel').dataset.touched = '1'; };
 $('addAlert').onclick = () => {
   const lines = drawings.filter(d => d.type !== 'arrow');
   const name = { line: '직선', dash: '빗금선' };
-  $('aLine').innerHTML = lines.length ? lines.map(d => `<option value="${d.id}">#${d.id} ${name[d.type]}</option>`).join('') : '<option value="">먼저 차트에 직선을 그려 주세요</option>';
+  $('aLine').innerHTML = lines.length ? lines.map(d => `<option value="${d.id}">#${d.id} ${name[d.type]} (${PNAME[d.pane || 0]} 칸)</option>`).join('') : '<option value="">먼저 차트에 직선을 그려 주세요</option>';
   const sel = drawings.find(d => d.id === selId && d.type !== 'arrow');
   $('aKind').value = sel ? 'price_line' : (lines.length ? 'price_line' : 'rsi');
   if (sel) $('aLine').value = sel.id;
@@ -681,32 +746,34 @@ $('addAlert').onclick = () => {
 };
 $('aSave').onclick = () => {
   const k = $('aKind').value;
-  const a = { id: nextId++, kind: k, tf: $('aTf').value, dir: $('aDir').value, mode: $('aMode').value, repeat: $('aRep').value, msg: $('aMsg').value.trim(), active: true };
+  const a = { id: nextId++, kind: k, tf: $('aTf').value, dir: $('aDir').value, mode: $('aMode').value, repeat: $('aRep').value, msg: $('aMsg').value.trim(), active: true, ver: Date.now() };
   if (k === 'price_line') { a.lineId = +$('aLine').value; if (!a.lineId) { toast('알림을 걸 선이 없습니다. 직선이나 빗금선을 먼저 그려 주세요.'); return; } }
   if (k === 'rsi' || k === 'fisher_level') { a.level = parseFloat($('aLevel').value); if (isNaN(a.level)) { toast('기준값을 입력해 주세요.'); return; } }
   alerts.push(a); saveAll(); syncAlertFeeds(); renderList(); closeModals();
-  toast('알림 등록: ' + describe(a) + ` · ${TFN[a.tf]}봉` + (S.tgToken && S.tgChat ? '' : '\n(텔레그램 미설정: 화면 알림만 표시)'));
+  toast('알림 등록: ' + describe(a) + ` · ${TFN[a.tf]}봉` + (serverOn() ? '\n서버가 감시합니다 (최대 1분 뒤부터)' : S.tgToken && S.tgChat ? '' : '\n(텔레그램 미설정: 화면 알림만 표시)'));
 };
 function renderList() {
-  $('alList').innerHTML = alerts.length ? alerts.map(a => {
-    const lost = a.kind === 'price_line' && !drawings.some(d => d.id === a.lineId);
-    return `<div class="al ${a.active ? '' : 'off'}"><div class="t">${esc(describe(a))}<small>${TFN[a.tf]}봉 · ${a.mode === 'close' ? '봉 마감' : '실시간'} · ${a.repeat === 'once' ? '한 번' : '계속'}${a.msg ? ' · ' + esc(a.msg) : ''}${lost ? ' · 선이 삭제됨' : ''}</small></div>
-      <button class="btn" data-tog="${a.id}" ${lost ? 'disabled' : ''}>${a.active ? '끄기' : '켜기'}</button><button class="btn" data-rm="${a.id}" aria-label="삭제">삭제</button></div>`;
+  const srvNote = serverOn() ? '<p class="note" style="margin:0 0 6px">서버가 1분마다 확인해서 텔레그램으로 보냅니다. 이 화면은 알림을 따로 보내지 않아요.</p>' : '';
+  $('alList').innerHTML = alerts.length ? srvNote + alerts.map(a => {
+    const lost = a.kind === 'price_line' && !drawings.some(d => d.id === a.lineId), done = isDone(a), on = a.active && !done;
+    return `<div class="al ${on ? '' : 'off'}"><div class="t">${esc(describe(a))}<small>${TFN[a.tf]}봉 · ${a.mode === 'close' ? '봉 마감' : '실시간'} · ${a.repeat === 'once' ? '한 번' : '계속'}${a.msg ? ' · ' + esc(a.msg) : ''}${lost ? ' · 선이 삭제됨' : ''}${done ? ' · 발동 완료' : ''}</small></div>
+      <button class="btn" data-tog="${a.id}" ${lost ? 'disabled' : ''}>${done ? '다시 켜기' : a.active ? '끄기' : '켜기'}</button><button class="btn" data-rm="${a.id}" aria-label="삭제">삭제</button></div>`;
   }).join('') : '<div class="empty">등록된 알림이 없습니다.</div>';
   $('alLog').innerHTML = alertLog.length ? alertLog.map(t => `<div class="log">${esc(t)}</div>`).join('') : '<div class="empty">아직 발생한 알림이 없습니다.</div>';
   syncAlertFeeds();
 }
 $('alList').addEventListener('click', e => {
   const t = e.target.closest('[data-tog]'), r = e.target.closest('[data-rm]');
-  if (t) { const a = alerts.find(a => a.id === +t.dataset.tog); a.active = !a.active; a.firedBar = null; delete rt[a.id]; }
+  if (t) { const a = alerts.find(a => a.id === +t.dataset.tog); a.active = isDone(a) ? true : !a.active; a.ver = Date.now(); a.firedBar = null; delete rt[a.id]; }
   if (r) alerts = alerts.filter(a => a.id !== +r.dataset.rm);
   if (t || r) { saveAll(); renderList(); }
 });
 $('openList').onclick = () => { renderList(); openModal('mList'); };
 
 $('openSet').onclick = () => {
-  $('sFl').value = S.fisherLen; $('sRl').value = S.rsiLen; $('sHi').value = S.rsiHi; $('sLo').value = S.rsiLo;
+  $('sAl').value = S.atrLen; $('sAs').checked = S.atrShow; $('sFl').value = S.fisherLen; $('sRl').value = S.rsiLen; $('sHi').value = S.rsiHi; $('sLo').value = S.rsiLo;
   $('sTok').value = S.tgToken; $('sChat').value = S.tgChat; $('tgRes').textContent = '';
+  $('sSrv').value = S.srvUrl || ''; $('sKey').value = S.srvKey || '';
   fillSty(); fillLook(); openModal('mSet');
 };
 const STY_ROWS = [['fish', 'Fisher'], ['trig', 'Fisher 시그널'], ['fg', 'Fisher 0선'], ['rsi', 'RSI'], ['rg', 'RSI 기준선']];
@@ -726,8 +793,8 @@ $('lookBox').addEventListener('input', () => { readLook(); applyLook(); saveAll(
 $('styReset').onclick = () => { S.sty = mergeSty({}); S.look = { ...DEF_LOOK }; fillSty(); fillLook(); applyStyles(); applyLook(); saveAll(); };
 const clampInt = (v, lo, hi, d) => { v = parseInt(v, 10); return isNaN(v) ? d : Math.max(lo, Math.min(hi, v)); };
 function readSet() {
-  S.fisherLen = clampInt($('sFl').value, 2, 200, 9); S.rsiLen = clampInt($('sRl').value, 2, 200, 14);
-  S.rsiHi = clampInt($('sHi').value, 50, 100, 70); S.rsiLo = clampInt($('sLo').value, 0, 50, 30);
+  S.fisherLen = clampInt($('sFl').value, 2, 200, 20); S.rsiLen = clampInt($('sRl').value, 2, 200, 20);
+  S.atrLen = clampInt($('sAl').value, 1, 200, 20); S.atrShow = $('sAs').checked; S.rsiHi = clampInt($('sHi').value, 50, 100, 70); S.rsiLo = clampInt($('sLo').value, 0, 50, 30);
   S.tgToken = $('sTok').value.trim(); S.tgChat = $('sChat').value.trim();
 }
 $('sSave').onclick = () => {
@@ -756,9 +823,108 @@ $('tgTest').onclick = async () => {
   $('tgRes').textContent = r.ok ? '전송 성공! 텔레그램을 확인해 보세요.' : '전송 실패: ' + r.reason;
 };
 
+/* ---------- 서버 연동 (선·알림 동기화 / 서버가 알림 감시) ---------- */
+let lastHash = null, pushT = null, srvBusy = false, srvRt = {};
+const serverOn = () => !!(S.srvUrl && S.srvKey);
+const isDone = a => serverOn() && !!srvRt[a.id] && srvRt[a.id].ver === a.ver && srvRt[a.id].off;
+const normUrl = u => { u = (u || '').trim().replace(/\/+$/, ''); return u && !/^https?:\/\//i.test(u) ? 'https://' + u : u; };
+const stripA = a => { const { firedBar, ...r } = a; return r; };
+const coreState = () => JSON.stringify({ d: drawings, a: alerts.map(stripA), c: [S.fisherLen, S.rsiLen] });
+async function srvFetch(path, opt = {}) {
+  const c = new AbortController(), tm = setTimeout(() => c.abort(), 10000);
+  try { return await fetch(S.srvUrl + path, { ...opt, signal: c.signal, headers: { 'x-key': S.srvKey, 'content-type': 'application/json' } }); }
+  finally { clearTimeout(tm); }
+}
+const srvMsg = e => e && e.name === 'AbortError' ? '응답 없음' : e && e.message === 'Failed to fetch' ? '서버 주소를 확인해 주세요' : (e && e.message) || '오류';
+function srvState(ok, msg) {
+  const el = $('srvTag');
+  if (!serverOn()) { el.style.display = 'none'; return; }
+  el.style.display = 'inline-flex';
+  el.innerHTML = `<span class="dot ${ok ? 'ok' : 'bad'}"></span>서버`;
+  el.title = ok ? '서버 알림 연결됨' : '서버 연결 오류: ' + (msg || '');
+}
+function onLocalSave() {
+  const h = coreState();
+  if (lastHash === null) { lastHash = h; return; }
+  if (h === lastHash) return;
+  lastHash = h; S.dirty = true; LS.set('settings', S);
+  clearTimeout(pushT); if (serverOn()) pushT = setTimeout(push, 1500);
+}
+async function push() {
+  if (!serverOn()) return false;
+  try {
+    const r = await srvFetch('/state', { method: 'PUT', body: JSON.stringify({ drawings, alerts: alerts.map(stripA), cfg: { fisherLen: S.fisherLen, rsiLen: S.rsiLen } }) });
+    const j = await r.json(); if (!r.ok) throw new Error(j.error || '오류 ' + r.status);
+    S.srvRev = j.updatedAt; S.dirty = false; LS.set('settings', S); srvState(true); return true;
+  } catch (e) { srvState(false, srvMsg(e)); return false; }
+}
+function adopt(j) {
+  drawings = j.drawings || []; alerts = j.alerts || [];
+  if (j.cfg && (j.cfg.fisherLen !== S.fisherLen || j.cfg.rsiLen !== S.rsiLen)) {
+    S.fisherLen = j.cfg.fisherLen; S.rsiLen = j.cfg.rsiLen;
+    for (const k in feeds) feeds[k].feed.cache = null;
+    if (cf && cf.ready) onChartFeed('reset', {}, cf);
+  }
+  nextId = Math.max(nextId, ...drawings.map(d => d.id), ...alerts.map(a => a.id)) + 1;
+  S.srvRev = j.updatedAt; S.dirty = false; selId = null; pending = null;
+  lastHash = coreState(); saveAll();
+}
+function handleLog(log) {
+  const maxTs = log.reduce((m, e) => Math.max(m, e.ts), 0);
+  if (S.logSeen == null) { alertLog = log.map(e => e.text).slice(0, 30); S.logSeen = maxTs; LS.set('settings', S); LS.set('log', alertLog); return; }
+  const fresh = log.filter(e => e.ts > S.logSeen).reverse();
+  if (!fresh.length) return;
+  for (const e of fresh) { alertLog.unshift(e.text); toast(e.text); }
+  alertLog = alertLog.slice(0, 30); S.logSeen = maxTs; beep(); LS.set('settings', S); LS.set('log', alertLog);
+}
+async function pull() {
+  if (!serverOn() || srvBusy) return;
+  srvBusy = true;
+  try {
+    if (S.dirty) { await push(); return; }
+    const r = await srvFetch('/state'); const j = await r.json();
+    if (!r.ok) throw new Error(j.error || '오류 ' + r.status);
+    srvRt = j.rt || {};
+    if ((j.updatedAt || 0) > (S.srvRev || 0)) adopt(j);
+    handleLog(j.log || []); srvState(true); renderList();
+  } catch (e) { srvState(false, srvMsg(e)); } finally { srvBusy = false; }
+}
+const readSrv = () => { S.srvUrl = normUrl($('sSrv').value); S.srvKey = $('sKey').value.trim(); $('sSrv').value = S.srvUrl; };
+$('srvCheck').onclick = async () => {
+  readSrv();
+  if (!serverOn()) { $('srvRes').textContent = '서버 주소와 비밀번호를 넣어 주세요.'; return; }
+  $('srvRes').textContent = '확인 중…';
+  try {
+    const r = await srvFetch('/state'); const j = await r.json();
+    if (!r.ok) throw new Error(j.error || '오류 ' + r.status);
+    const localHas = drawings.length || alerts.length; let note;
+    if (!(j.updatedAt > 0) && localHas) { S.dirty = true; if (!(await push())) throw new Error('서버에 올리지 못했습니다'); note = '이 기기의 선·알림을 서버에 올렸습니다.'; }
+    else if (j.updatedAt > 0) { note = localHas && (S.srvRev || 0) !== j.updatedAt ? '서버에 저장돼 있던 선·알림을 불러왔습니다 (이 기기의 기존 선·알림은 서버 내용으로 바뀝니다).' : '서버의 선·알림을 불러왔습니다.'; srvRt = j.rt || {}; adopt(j); handleLog(j.log || []); }
+    else note = '아직 저장된 선·알림이 없습니다.';
+    saveAll(); srvState(true); renderList();
+    $('srvRes').textContent = `연결 성공 · 텔레그램 ${j.telegram ? '서버에 설정됨' : '서버에 설정 안 됨 (Cloudflare의 TG_TOKEN, TG_CHAT 확인)'} · ${note}`;
+  } catch (e) { srvState(false, srvMsg(e)); $('srvRes').textContent = '연결 실패: ' + srvMsg(e); }
+};
+$('srvTest').onclick = async () => {
+  readSrv();
+  if (!serverOn()) { $('srvRes').textContent = '서버 주소와 비밀번호를 넣어 주세요.'; return; }
+  $('srvRes').textContent = '보내는 중…';
+  try {
+    const r = await srvFetch('/test', { method: 'POST' }); const j = await r.json();
+    $('srvRes').textContent = r.ok ? '서버가 텔레그램으로 테스트 메시지를 보냈습니다. 확인해 보세요.' : '전송 실패: ' + (j.reason || j.error || r.status);
+  } catch (e) { $('srvRes').textContent = '연결 실패: ' + srvMsg(e); }
+};
+$('srvOff').onclick = () => {
+  S.srvUrl = ''; S.srvKey = ''; S.dirty = false; srvRt = {}; saveAll(); srvState(true); renderList();
+  $('sSrv').value = ''; $('sKey').value = '';
+  $('srvRes').textContent = '서버 연결을 끊었습니다. 이제 이 화면이 열려 있을 때만 알림을 보냅니다.';
+};
+setInterval(() => { if (!document.hidden) pull(); }, 30000);
+document.addEventListener('visibilitychange', () => { if (!document.hidden) pull(); });
+
 /* ---------- 시작 ---------- */
 setTf(S.tf in TFS ? S.tf : '1h');
-renderList();
+renderList(); srvState(true); pull();
 window.__dbg = { chart, feeds, get cf() { return cf; }, drawings: () => drawings, alerts: () => alerts, onAlertFeed, toXY };
 }
 </script>

@@ -144,6 +144,10 @@ input[type=checkbox]{width:20px;height:20px;padding:0;accent-color:var(--acc)}
     <div><label class="chk" style="height:40px;margin-top:34px"><input type="checkbox" id="sAs"> ATR % 표시</label></div>
   </div>
   <div class="row">
+    <div><label for="sSl">이동평균(SMA) 기간</label><input id="sSl" type="number" min="1" max="500"></div>
+    <div></div>
+  </div>
+  <div class="row">
     <div><label for="sHi">RSI 과매수선</label><input id="sHi" type="number" min="50" max="100"></div>
     <div><label for="sLo">RSI 과매도선</label><input id="sLo" type="number" min="0" max="50"></div>
   </div>
@@ -195,10 +199,11 @@ const LS = {
 };
 const DEF_STY = {
   fish: { show: true, color: '#3d7bfd', width: 2, style: 0 }, trig: { show: true, color: '#ff8a3d', width: 1, style: 0 }, rsi: { show: true, color: '#a77bf3', width: 2, style: 0 },
+  sma: { show: true, color: '#4dd0e1', width: 2, style: 0 },
   fg: { show: true, color: '#3a4152', style: 2 }, rg: { show: true, color: '#3a4152', style: 2 }
 };
 const mergeSty = s => Object.fromEntries(Object.keys(DEF_STY).map(k => [k, { ...DEF_STY[k], ...((s || {})[k] || {}) }]));
-const S = Object.assign({ tf: '1h', fisherLen: 20, rsiLen: 20, rsiHi: 70, rsiLo: 30, atrLen: 20, atrShow: true, tgToken: '', tgChat: '', color: COLORS[0], v: 0 }, LS.get('settings', {}));
+const S = Object.assign({ tf: '1h', fisherLen: 20, rsiLen: 20, rsiHi: 70, rsiLo: 30, atrLen: 20, atrShow: true, smaLen: 20, tgToken: '', tgChat: '', color: COLORS[0], v: 0 }, LS.get('settings', {}));
 const DEF_LOOK = { bg: '#0f1218', up: '#26a69a', dn: '#ef5350', grid: true };
 S.sty = mergeSty(S.sty);
 S.look = { ...DEF_LOOK, ...(S.look || {}) };
@@ -212,6 +217,8 @@ const saveAll = () => { LS.set('settings', S); LS.set('drawings', drawings); LS.
 const fmt = (v, d = 2) => v == null || isNaN(v) ? '—' : v.toLocaleString('en-US', { minimumFractionDigits: d, maximumFractionDigits: d });
 
 /* ---------- 지표 ---------- */
+function calcSMA(bars, len) { const n = bars.length, out = new Array(n).fill(null); let sum = 0;
+  for (let i = 0; i < n; i++) { sum += bars[i].close; if (i >= len) sum -= bars[i - len].close; if (i >= len - 1) out[i] = sum / len; } return out; }
 function calcATR(bars, len) { // 가격 대비 % (Wilder 평균, ATR ÷ 종가 × 100)
   const n = bars.length, out = new Array(n).fill(null); if (n < len) return out;
   let atr = 0;
@@ -368,7 +375,7 @@ class Feed {
     } catch (e) {} finally { this.busy = false; }
   }
   ind() {
-    if (!this.cache) { const fi = calcFisher(this.bars, S.fisherLen); this.cache = { fish: fi.f, trig: fi.t, rsi: calcRSI(this.bars.map(b => b.close), S.rsiLen), atr: calcATR(this.bars, S.atrLen) }; }
+    if (!this.cache) { const fi = calcFisher(this.bars, S.fisherLen); this.cache = { fish: fi.f, trig: fi.t, rsi: calcRSI(this.bars.map(b => b.close), S.rsiLen), atr: calcATR(this.bars, S.atrLen), sma: calcSMA(this.bars, S.smaLen) }; }
     return this.cache;
   }
   emit(type, info) { for (const fn of this.subs) fn(type, info, this); }
@@ -414,6 +421,7 @@ const lineOpt = o => ({ color: o.color, lineWidth: o.width, lineStyle: o.style, 
 const fishS = chart.addSeries(LC.LineSeries, lineOpt(S.sty.fish), 1);
 const trigS = chart.addSeries(LC.LineSeries, lineOpt(S.sty.trig), 1);
 const rsiS = chart.addSeries(LC.LineSeries, lineOpt(S.sty.rsi), 2);
+const smaS = chart.addSeries(LC.LineSeries, { ...lineOpt(S.sty.sma), crosshairMarkerVisible: false }, 0);
 let guides = [];
 function setGuides() {
   guides.forEach(([s, l]) => s.removePriceLine(l)); guides = [];
@@ -423,7 +431,7 @@ function setGuides() {
 }
 function applyStyles() {
   const o = k => ({ color: S.sty[k].color, lineWidth: S.sty[k].width, lineStyle: S.sty[k].style, visible: S.sty[k].show });
-  fishS.applyOptions(o('fish')); trigS.applyOptions(o('trig')); rsiS.applyOptions(o('rsi'));
+  fishS.applyOptions(o('fish')); trigS.applyOptions(o('trig')); rsiS.applyOptions(o('rsi')); smaS.applyOptions(o('sma'));
   setGuides();
   if (cf && cf.ready) { const I = cf.ind(); setLabels(I, cf.bars.length - 1); }
 }
@@ -448,14 +456,14 @@ function onChartFeed(type, info, f) {
   const bars = f.bars, n = bars.length, I = f.ind();
   if (type === 'reset' || type === 'prepend') {
     const r = chart.timeScale().getVisibleLogicalRange();
-    candle.setData(bars); fishS.setData(toLine(bars, I.fish)); trigS.setData(toLine(bars, I.trig)); rsiS.setData(toLine(bars, I.rsi));
+    candle.setData(bars); fishS.setData(toLine(bars, I.fish)); trigS.setData(toLine(bars, I.trig)); rsiS.setData(toLine(bars, I.rsi)); smaS.setData(toLine(bars, I.sma));
     if (type === 'prepend' && r) chart.timeScale().setVisibleLogicalRange({ from: r.from + info.n, to: r.to + info.n });
     if (type === 'reset' && info.first) chart.timeScale().scrollToRealTime();
   } else {
     const b = bars[n - 1];
     candle.update(b);
     const pt = arr => arr[n - 1] == null ? { time: b.time } : { time: b.time, value: arr[n - 1] };
-    fishS.update(pt(I.fish)); trigS.update(pt(I.trig)); rsiS.update(pt(I.rsi));
+    fishS.update(pt(I.fish)); trigS.update(pt(I.trig)); rsiS.update(pt(I.rsi)); smaS.update(pt(I.sma));
   }
   const last = bars[n - 1], prev = bars[n - 2];
   if (last) {
@@ -771,12 +779,12 @@ $('alList').addEventListener('click', e => {
 $('openList').onclick = () => { renderList(); openModal('mList'); };
 
 $('openSet').onclick = () => {
-  $('sAl').value = S.atrLen; $('sAs').checked = S.atrShow; $('sFl').value = S.fisherLen; $('sRl').value = S.rsiLen; $('sHi').value = S.rsiHi; $('sLo').value = S.rsiLo;
+  $('sSl').value = S.smaLen; $('sAl').value = S.atrLen; $('sAs').checked = S.atrShow; $('sFl').value = S.fisherLen; $('sRl').value = S.rsiLen; $('sHi').value = S.rsiHi; $('sLo').value = S.rsiLo;
   $('sTok').value = S.tgToken; $('sChat').value = S.tgChat; $('tgRes').textContent = '';
   $('sSrv').value = S.srvUrl || ''; $('sKey').value = S.srvKey || '';
   fillSty(); fillLook(); openModal('mSet');
 };
-const STY_ROWS = [['fish', 'Fisher'], ['trig', 'Fisher 시그널'], ['fg', 'Fisher 0선'], ['rsi', 'RSI'], ['rg', 'RSI 기준선']];
+const STY_ROWS = [['sma', '이동평균(SMA)'], ['fish', 'Fisher'], ['trig', 'Fisher 시그널'], ['fg', 'Fisher 0선'], ['rsi', 'RSI'], ['rg', 'RSI 기준선']];
 const STYLES = [[0, '실선'], [1, '점선'], [2, '파선']];
 $('styBox').innerHTML = '<div class="sty hd"><span>표시</span><span>색</span><span>모양</span><span>굵기</span></div>' + STY_ROWS.map(([k, n]) =>
   `<div class="sty"><label class="chk"><input type="checkbox" id="sh_${k}"> ${n}</label><input type="color" id="sc_${k}" aria-label="${n} 색"><select id="ss_${k}" aria-label="${n} 모양">${STYLES.map(([v, t]) => `<option value="${v}">${t}</option>`).join('')}</select>` +
@@ -794,7 +802,7 @@ $('styReset').onclick = () => { S.sty = mergeSty({}); S.look = { ...DEF_LOOK }; 
 const clampInt = (v, lo, hi, d) => { v = parseInt(v, 10); return isNaN(v) ? d : Math.max(lo, Math.min(hi, v)); };
 function readSet() {
   S.fisherLen = clampInt($('sFl').value, 2, 200, 20); S.rsiLen = clampInt($('sRl').value, 2, 200, 20);
-  S.atrLen = clampInt($('sAl').value, 1, 200, 20); S.atrShow = $('sAs').checked; S.rsiHi = clampInt($('sHi').value, 50, 100, 70); S.rsiLo = clampInt($('sLo').value, 0, 50, 30);
+  S.smaLen = clampInt($('sSl').value, 1, 500, 20); S.atrLen = clampInt($('sAl').value, 1, 200, 20); S.atrShow = $('sAs').checked; S.rsiHi = clampInt($('sHi').value, 50, 100, 70); S.rsiLo = clampInt($('sLo').value, 0, 50, 30);
   S.tgToken = $('sTok').value.trim(); S.tgChat = $('sChat').value.trim();
 }
 $('sSave').onclick = () => {

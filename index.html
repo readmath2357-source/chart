@@ -175,6 +175,7 @@ input[type=checkbox]{accent-color:#d8d4c8}
     <option value="rsi">RSI가 기준값을 돌파</option>
     <option value="fisher_cross">Fisher가 시그널선과 교차</option>
     <option value="fisher_level">Fisher가 기준값을 돌파</option>
+    <option value="xdiv">Fisher–RSI 다이버전스 신호 (롱·숏)</option>
   </select>
   <div id="fLine"><label for="aLine">선 선택</label><select id="aLine"></select>
     <p class="note">선을 양쪽으로 연장한 값을 기준으로 판단합니다.</p></div>
@@ -211,7 +212,7 @@ input[type=checkbox]{accent-color:#d8d4c8}
   </div>
   <div class="row">
     <div><label for="sSl">이동평균(SMA) 기간</label><input id="sSl" type="number" min="1" max="500"></div>
-    <div><label class="chk" style="height:40px;margin-top:34px"><input type="checkbox" id="sSig"> 매매 신호 표시</label></div>
+    <div><label class="chk" style="height:40px;margin-top:34px"><input type="checkbox" id="sSig"> 다이버전스 신호 (1시간봉)</label></div>
   </div>
   <div class="row">
     <div><label for="sHi">RSI 과매수선</label><input id="sHi" type="number" min="50" max="100"></div>
@@ -519,27 +520,33 @@ applyLook();
 try { document.fonts && document.fonts.ready.then(() => chart.applyOptions({ layout: { fontFamily: "'IBM Plex Mono', ui-monospace, Menlo, Consolas, monospace" } })); } catch (e) {}
 try { const p = chart.panes(); p[0].setStretchFactor(3); p[1].setStretchFactor(1); p[2].setStretchFactor(1); } catch (e) {}
 
-/* ---------- 매매 신호 (실험용, 1시간봉 백테스트 기준) ----------
-   숏: RSI < 35 이고 Fisher가 위로 꺾임 (하락 추세 추종)
-   롱: RSI ≥ 65, Fisher가 아래로 꺾임, ATR%가 중앙값 이상 (상승 추세 추종)
-   마감된 봉에서만 판단, 같은 신호는 6봉 안에 반복하지 않음. 손절 1×ATR, 익절 2×ATR 기준. */
-const sigMk = LC.createSeriesMarkers(candle, []);
-let sigKey = '';
-function calcSignals(bars, I) {
-  const n = bars.length, out = [], ap = I.atr.filter(v => v != null).slice().sort((a, b) => a - b), med = ap[Math.floor(ap.length / 2)];
-  let lastL = -99, lastS = -99;
-  for (let i = 2; i < n - 1; i++) { // 마지막(진행 중) 봉 제외
-    const r = I.rsi[i], f0 = I.fish[i], f1 = I.fish[i - 1], f2 = I.fish[i - 2];
-    if (r == null || f2 == null) continue;
-    if (r < 35 && f0 > f1 && f1 <= f2 && i - lastS >= 6) { out.push({ time: bars[i].time, position: 'aboveBar', color: '#c0503a', shape: 'arrowDown', text: '숏' }); lastS = i; }
-    if (r >= 65 && f0 < f1 && f1 >= f2 && I.atr[i] != null && I.atr[i] >= med && i - lastL >= 6) { out.push({ time: bars[i].time, position: 'belowBar', color: '#c4913f', shape: 'arrowUp', text: '롱' }); lastL = i; }
+/* Fisher(힘)–RSI(위치) 다이버전스 신호 — 1시간봉 3년 백테스트 기준 규칙
+   롱: Fisher 저점은 높아지는데 그 무렵 RSI 저점은 낮아짐 / 숏: Fisher 고점은 낮아지는데 RSI 고점은 높아짐
+   Fisher가 방향을 꺾은 봉(마감)에서 확정. 저점 판정 3봉, RSI는 저점 앞 3봉~다음 봉, 이전 저점과 5~60봉 간격 */
+function xdivSignals(bars, I, upto) {
+  const f = I.fish, r = I.rsi, L = 3, W = 3, out = [];
+  let pl = null, ph = null;
+  for (let i = L + W + 2; i <= upto; i++) {
+    const p = i - 1; if (f[p] == null || f[i] == null || f[p - L] == null) continue;
+    let lo = f[p] < f[i], hi = f[p] > f[i];
+    for (let j = p - L; j < p; j++) { if (f[j] <= f[p]) lo = false; if (f[j] >= f[p]) hi = false; }
+    if (!lo && !hi) continue;
+    let rmin = Infinity, rmax = -Infinity;
+    for (let j = p - W; j <= p + 1; j++) { const v = r[j]; if (v == null) continue; if (v < rmin) rmin = v; if (v > rmax) rmax = v; }
+    if (lo) { if (pl && p - pl.p >= 5 && p - pl.p <= 60 && f[p] > pl.f && rmin < pl.r) out.push({ i, dir: 'up' }); pl = { p, f: f[p], r: rmin }; }
+    if (hi) { if (ph && p - ph.p >= 5 && p - ph.p <= 60 && f[p] < ph.f && rmax > ph.r) out.push({ i, dir: 'down' }); ph = { p, f: f[p], r: rmax }; }
   }
   return out;
 }
+const sigMk = LC.createSeriesMarkers(candle, []);
+let sigKey = '';
 function updSignals(f, force) {
-  const bars = f.bars, key = S.sigShow + ':' + bars.length + ':' + (bars[0] && bars[0].time);
+  const bars = f.bars, key = S.sigShow + ':' + f.tf + ':' + bars.length + ':' + (bars[0] && bars[0].time);
   if (!force && key === sigKey) return; sigKey = key;
-  sigMk.setMarkers(S.sigShow && bars.length > 30 ? calcSignals(bars, f.ind()) : []);
+  const on = S.sigShow && f.tf === '1h' && bars.length > 30; // 검증된 1시간봉에서만 표시
+  sigMk.setMarkers(on ? xdivSignals(bars, f.ind(), bars.length - 2).map(x => x.dir === 'up'
+    ? { time: bars[x.i].time, position: 'belowBar', color: '#c4913f', shape: 'arrowUp', text: '롱' }
+    : { time: bars[x.i].time, position: 'aboveBar', color: '#c0503a', shape: 'arrowDown', text: '숏' }) : []);
 }
 
 let cf = null; // 차트가 보고 있는 피드
@@ -766,6 +773,12 @@ function onAlertFeed(type, info, f) {
   for (const a of alerts) {
     if (!a.active || a.tf !== f.tf) continue;
     let hitDir = false, barT;
+    if (a.kind === 'xdiv') {
+      if (!(type === 'tick' && info.closed)) continue;
+      const s = xdivSignals(f.bars, f.ind(), n - 1).find(x => x.i === n - 1 && (a.dir === 'any' || a.dir === x.dir));
+      if (s) fire(a, f, f.bars[n - 1].time, s.dir);
+      continue;
+    }
     if (a.mode === 'close') {
       if (!(type === 'tick' && info.closed)) continue;
       const cur = valuesAt(a, f, n - 1), prev = valuesAt(a, f, n - 2);
@@ -785,6 +798,7 @@ function describe(a) {
   if (a.kind === 'price_line') { const d = drawings.find(d => d.id === a.lineId); return `${!d || !d.pane ? '가격이' : d.pane === 1 ? 'Fisher가' : 'RSI가'} 선 #${a.lineId} ${dir}`; }
   if (a.kind === 'rsi') return `RSI(${S.rsiLen}) ${a.level} ${dir}`;
   if (a.kind === 'fisher_cross') return `Fisher가 시그널선 ${{ up: '상향', down: '하향', any: '' }[a.dir]} 교차`.replace('  ', ' ');
+  if (a.kind === 'xdiv') return `Fisher–RSI 다이버전스 신호 (${{ up: '롱만', down: '숏만', any: '롱·숏' }[a.dir]})`;
   return `Fisher(${S.fisherLen}) ${a.level} ${dir}`;
 }
 function fire(a, f, barT, hitDir) {
@@ -794,7 +808,11 @@ function fire(a, f, barT, hitDir) {
   const now = new Date();
   const when = now.toLocaleString('ko-KR', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit', hour12: false });
   const dirTxt = a.dir === 'any' && typeof hitDir === 'string' ? (hitDir === 'up' ? ' (상향)' : ' (하향)') : '';
-  const text = `[ETH 알림] ${describe(a)}${dirTxt}\n가격 ${fmt(last.close)} USDT · ${TFN[a.tf]}봉${a.mode === 'close' ? ' 마감' : ''}\n${when}${a.msg ? '\n메모: ' + a.msg : ''}`;
+  let text;
+  if (a.kind === 'xdiv') {
+    const I = f.ind(), i = f.bars.length - 1, L = hitDir === 'up', c = f.bars[i].close, a1 = I.atr[i] != null ? I.atr[i] * c / 100 : 0;
+    text = `[ETH 신호] ${L ? '🟢 롱' : '🔴 숏'} · Fisher–RSI 다이버전스\n진입 ${fmt(c)} · 손절 ${fmt(L ? c - a1 : c + a1)} · 익절 ${fmt(L ? c + 2 * a1 : c - 2 * a1)}\n${TFN[a.tf]}봉 마감 · ${when}${a.msg ? '\n메모: ' + a.msg : ''}`;
+  } else text = `[ETH 알림] ${describe(a)}${dirTxt}\n가격 ${fmt(last.close)} USDT · ${TFN[a.tf]}봉${a.mode === 'close' ? ' 마감' : ''}\n${when}${a.msg ? '\n메모: ' + a.msg : ''}`;
   alertLog.unshift(text); alertLog = alertLog.slice(0, 30);
   saveAll(); renderList(); toast(text); beep();
   tgSend(text).then(r => { if (!r.ok && S.tgToken) toast('텔레그램 전송 실패: ' + r.reason); });
@@ -831,11 +849,16 @@ function syncAlertForm() {
   const k = $('aKind').value;
   $('fLine').style.display = k === 'price_line' ? '' : 'none';
   $('fLevel').style.display = k === 'rsi' || k === 'fisher_level' ? '' : 'none';
+  const xd = k === 'xdiv', o = $('aDir').options;
+  o[0].text = xd ? '롱만' : '상향 돌파'; o[1].text = xd ? '숏만' : '하향 돌파'; o[2].text = xd ? '롱·숏 둘 다' : '양방향';
+  if (xd) { $('aMode').value = 'close'; $('aDir').value = 'any'; if (!$('aTf').dataset.touched) $('aTf').value = '1h'; }
+  $('aMode').disabled = xd;
   if (k === 'rsi' && !$('aLevel').dataset.touched) $('aLevel').value = S.rsiHi;
   if (k === 'fisher_level' && !$('aLevel').dataset.touched) $('aLevel').value = 1.5;
 }
 $('aKind').onchange = () => { $('aLevel').dataset.touched = ''; syncAlertForm(); };
 $('aLevel').oninput = () => { $('aLevel').dataset.touched = '1'; };
+$('aTf').onchange = () => { $('aTf').dataset.touched = '1'; };
 $('addAlert').onclick = () => {
   const lines = drawings.filter(d => d.type !== 'arrow');
   const name = { line: '직선', dash: '빗금선' };
@@ -843,12 +866,12 @@ $('addAlert').onclick = () => {
   const sel = drawings.find(d => d.id === selId && d.type !== 'arrow');
   $('aKind').value = sel ? 'price_line' : (lines.length ? 'price_line' : 'rsi');
   if (sel) $('aLine').value = sel.id;
-  $('aTf').value = S.tf; $('aLevel').dataset.touched = ''; $('aMsg').value = '';
+  $('aTf').value = S.tf; $('aTf').dataset.touched = ''; $('aLevel').dataset.touched = ''; $('aMsg').value = '';
   syncAlertForm(); openModal('mAlert');
 };
 $('aSave').onclick = () => {
   const k = $('aKind').value;
-  const a = { id: nextId++, kind: k, tf: $('aTf').value, dir: $('aDir').value, mode: $('aMode').value, repeat: $('aRep').value, msg: $('aMsg').value.trim(), active: true, ver: Date.now() };
+  const a = { id: nextId++, kind: k, tf: $('aTf').value, dir: $('aDir').value, mode: k === 'xdiv' ? 'close' : $('aMode').value, repeat: $('aRep').value, msg: $('aMsg').value.trim(), active: true, ver: Date.now() };
   if (k === 'price_line') { a.lineId = +$('aLine').value; if (!a.lineId) { toast('알림을 걸 선이 없습니다. 직선이나 빗금선을 먼저 그려 주세요.'); return; } }
   if (k === 'rsi' || k === 'fisher_level') { a.level = parseFloat($('aLevel').value); if (isNaN(a.level)) { toast('기준값을 입력해 주세요.'); return; } }
   alerts.push(a); saveAll(); syncAlertFeeds(); renderList(); closeModals();

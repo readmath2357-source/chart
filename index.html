@@ -117,7 +117,8 @@ label{font-size:11.5px;letter-spacing:.06em;color:var(--dim)}
 input,select{font-family:var(--mono);font-size:15px;border-radius:2px;background:#0b0b0b;border:1px solid #000;color:#ece8dc;
   box-shadow:inset 0 2px 4px #000,0 1px 0 #ffffff0f}
 input:focus,select:focus{outline:1px dashed var(--acc);outline-offset:2px;border-color:#000}
-.btn{height:38px;padding:0 16px;letter-spacing:.08em}
+.btn{height:38px;padding:0 16px;letter-spacing:.08em;background:linear-gradient(180deg,#323230,#232322)}
+.btn:hover{background:linear-gradient(180deg,#3a3a38,#2a2a28)}
 .btn.pri{background:linear-gradient(180deg,#efebdf,#cfcabb);color:#111;border-color:#000;font-weight:600;
   box-shadow:inset 0 1px 0 #fff,inset 0 -2px 0 #0000003a,0 1px 0 #ffffff14}
 .btn.pri:hover{background:linear-gradient(180deg,#f7f3e8,#d9d4c5)}
@@ -133,6 +134,22 @@ input[type=checkbox]{accent-color:#d8d4c8}
 .sty input[type=color]{background:#0b0b0b}
 ::-webkit-scrollbar{width:10px;height:10px}::-webkit-scrollbar-track{background:#111}::-webkit-scrollbar-thumb{background:#3a3a37;border:2px solid #111;border-radius:1px}
 @media(max-width:700px){.lbl,#stxt{display:none}header{gap:3px 2px;padding:5px 12px}.grp{gap:2px;padding:0 3px}button{padding:0 6px;height:30px}#tfs button{min-width:0;padding:0 6px}#tools button,header .grp:last-child button{padding:0 4px}.spacer{display:none}#stat{order:9;margin-left:auto;padding-right:2px}.sw{width:14px;height:14px}#colors{gap:3px}.sym{padding:2px 7px}.sym .px{font-size:15px}}
+
+/* 백테스트 */
+#mBt .card{width:min(720px,100%)}
+#mBt .row{grid-template-columns:repeat(auto-fit,minmax(130px,1fr))}
+#btSt{font-size:12px;color:var(--dim);margin-top:8px;min-height:18px}
+#btOut h3{margin:16px 0 6px}
+.kpi{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:6px}
+.kpi .k{background:#0b0b0b;border:1px solid #000;border-radius:2px;padding:7px 8px;box-shadow:inset 0 2px 4px #000}
+.kpi .k small{display:block;color:var(--dim);font-size:10.5px;line-height:1.3}
+.kpi .k b{font-size:16px;font-weight:500}
+.bt{width:100%;border-collapse:collapse;font-size:12px}
+.bt th,.bt td{padding:5px 4px;border-bottom:1px dashed #3a3a37;text-align:right;white-space:nowrap}
+.bt th:first-child,.bt td:first-child{text-align:left}.bt th{color:var(--dim);font-weight:400}
+#btCv{width:100%;height:170px;display:block;background:#0b0b0b;border:1px solid #000;box-shadow:inset 0 2px 4px #000}
+.pos{color:#c4913f}.neg{color:#c0503a}
+@media(max-width:420px){.kpi .k b{font-size:14px}}
 </style>
 </head>
 <body>
@@ -200,8 +217,35 @@ input[type=checkbox]{accent-color:#d8d4c8}
   <div class="acts"><button class="btn" data-close>닫기</button></div>
 </div></div>
 
+<div class="modal" id="mBt"><div class="card">
+  <h2>신호 백테스트</h2>
+  <label for="btStr">전략</label>
+  <select id="btStr">
+    <option value="fr">Fisher–RSI 기울기 (차트 신호)</option>
+    <option value="sma">SMA20 추세: 4시간봉 SMA20 위·아래 + 1시간봉 종가 SMA20 돌파</option>
+    <option value="both">둘 다 (둘 중 하나라도 나오면 진입)</option>
+    <option value="frf">Fisher–RSI + 4시간봉 SMA20 방향과 같을 때만</option>
+  </select>
+  <div class="row">
+    <div><label for="btTf">시간봉</label><select id="btTf"><option value="15m">15분 (최대 1년)</option><option value="1h" selected>1시간</option><option value="4h">4시간</option></select></div>
+    <div><label for="btYrs">기간</label><select id="btYrs"><option value="1" selected>최근 1년</option><option value="2">최근 2년</option><option value="3">최근 3년</option></select></div>
+    <div><label for="btTp">손절 1 : 익절</label><select id="btTp"><option value="1">1</option><option value="1.5">1.5</option><option value="2" selected>2</option><option value="3">3</option></select></div>
+    <div><label for="btLev">레버리지</label><input id="btLev" type="number" value="3" min="1" max="20"></div>
+    <div><label for="btCap">시작 금액 (원)</label><input id="btCap" type="number" value="1000000" step="100000"></div>
+    <div><label for="btPn">저점·고점 판정 (봉)</label><input id="btPn" type="number" value="3" min="1" max="10"></div>
+    <div><label for="btGap">직전 저점 최대 거리</label><input id="btGap" type="number" value="60" min="5" max="300"></div>
+    <div><label for="btHold">최대 보유 (봉)</label><input id="btHold" type="number" value="48" min="5" max="500"></div>
+  </div>
+  <div class="acts"><button class="btn" data-close>닫기</button><button class="btn pri" id="btRun">실행</button></div>
+  <div id="btSt"></div>
+  <p class="note">SMA20 추세: 직전에 마감된 4시간봉 종가가 4시간봉 SMA20 아래일 때 1시간봉 종가가 1시간봉 SMA20을 뚫고 내려가면 숏, 위일 때 뚫고 올라가면 롱(15분봉을 고르면 1시간봉 기준선 대신 15분봉 SMA20, 4시간봉을 고르면 상위 추세는 일봉).</p>
+  <p class="note">차트 신호와 같은 규칙(Fisher 종가·RSI 20) · 봉 마감 판단 · 신호 봉 종가 진입 · 손절 ATR20×1 · 수수료 0.08%(레버리지 반영) · 한 번에 한 포지션 · 같은 봉에서 손절·익절 둘 다 닿으면 손절. 펀딩비·슬리피지 제외.</p>
+  <div id="btOut"></div>
+</div></div>
+
 <div class="modal" id="mSet"><div class="card">
   <h2>설정</h2>
+  <div class="acts" style="justify-content:flex-start;margin:0 0 6px"><button class="btn" id="openBt">신호 백테스트 열기</button></div>
   <div class="row">
     <div><label for="sFl">Fisher 기간</label><input id="sFl" type="number" min="2" max="200"></div>
     <div><label for="sRl">RSI 기간</label><input id="sRl" type="number" min="2" max="200"></div>
@@ -314,7 +358,7 @@ function calcRSI(c, len) {
 }
 function calcFisher(bars, len) {
   const n = bars.length, f = new Array(n).fill(null), t = new Array(n).fill(null);
-  const hl = bars.map(b => (b.high + b.low) / 2);
+  const hl = bars.map(b => b.close); // Fisher는 종가로 계산
   let v = 0, fp = 0;
   for (let i = len - 1; i < n; i++) {
     let hi = -Infinity, lo = Infinity;
@@ -520,21 +564,41 @@ applyLook();
 try { document.fonts && document.fonts.ready.then(() => chart.applyOptions({ layout: { fontFamily: "'IBM Plex Mono', ui-monospace, Menlo, Consolas, monospace" } })); } catch (e) {}
 try { const p = chart.panes(); p[0].setStretchFactor(3); p[1].setStretchFactor(1); p[2].setStretchFactor(1); } catch (e) {}
 
-/* Fisher(힘)–RSI(위치) 다이버전스 신호 — 1시간봉 3년 백테스트 기준 규칙
-   롱: Fisher 저점은 높아지는데 그 무렵 RSI 저점은 낮아짐 / 숏: Fisher 고점은 낮아지는데 RSI 고점은 높아짐
-   Fisher가 방향을 꺾은 봉(마감)에서 확정. 저점 판정 3봉, RSI는 저점 앞 3봉~다음 봉, 이전 저점과 5~60봉 간격 */
-function xdivSignals(bars, I, upto) {
-  const f = I.fish, r = I.rsi, L = 3, W = 3, out = [];
-  let pl = null, ph = null;
-  for (let i = L + W + 2; i <= upto; i++) {
-    const p = i - 1; if (f[p] == null || f[i] == null || f[p - L] == null) continue;
-    let lo = f[p] < f[i], hi = f[p] > f[i];
-    for (let j = p - L; j < p; j++) { if (f[j] <= f[p]) lo = false; if (f[j] >= f[p]) hi = false; }
-    if (!lo && !hi) continue;
-    let rmin = Infinity, rmax = -Infinity;
-    for (let j = p - W; j <= p + 1; j++) { const v = r[j]; if (v == null) continue; if (v < rmin) rmin = v; if (v > rmax) rmax = v; }
-    if (lo) { if (pl && p - pl.p >= 5 && p - pl.p <= 60 && f[p] > pl.f && rmin < pl.r) out.push({ i, dir: 'up' }); pl = { p, f: f[p], r: rmin }; }
-    if (hi) { if (ph && p - ph.p >= 5 && p - ph.p <= 60 && f[p] < ph.f && rmax > ph.r) out.push({ i, dir: 'down' }); ph = { p, f: f[p], r: rmax }; }
+/* Fisher(힘)–RSI(위치) 기울기 반대 신호
+   각 지표에서 따로 확정된 직전 저점·고점(앞뒤 N봉보다 낮/높은 점)과 지금 봉 값을 잇는다.
+   두 선의 기울기가 반대가 되는 봉(마감)에서 Fisher 방향으로 진입.
+   저점 쪽: Fisher↑·RSI↓ → 롱, Fisher↓·RSI↑ → 숏 / 고점 쪽: Fisher↑·RSI↓ → 롱, Fisher↓·RSI↑ → 숏
+   조건이 새로 성립한 봉에서만 1회. 직전 저점·고점은 gap봉 이내만 사용. */
+function frSignals(I, upto, N, gap) {
+  N = N || 3; gap = gap || 60;
+  const f = I.fish, r = I.rsi, out = [];
+  let fL = null, fH = null, rL = null, rH = null, prev = { la: false, sa: false, lb: false, sb: false };
+  const piv = (x, p, lo) => {
+    if (x[p] == null) return false;
+    for (let k = 1; k <= N; k++) {
+      const a = x[p - k], b = x[p + k];
+      if (a == null || b == null) return false;
+      if (lo ? (a <= x[p] || b < x[p]) : (a >= x[p] || b > x[p])) return false;
+    }
+    return true;
+  };
+  for (let i = 2 * N + 1; i <= upto; i++) {
+    const p = i - N; // 지금 막 확정된 후보
+    if (piv(f, p, true)) fL = { p, v: f[p] };
+    if (piv(f, p, false)) fH = { p, v: f[p] };
+    if (piv(r, p, true)) rL = { p, v: r[p] };
+    if (piv(r, p, false)) rH = { p, v: r[p] };
+    if (f[i] == null || r[i] == null) continue;
+    const ok = q => q && i - q.p <= gap, lo = ok(fL) && ok(rL), hi = ok(fH) && ok(rH);
+    const c = {
+      la: lo && f[i] > fL.v && r[i] < rL.v, sa: lo && f[i] < fL.v && r[i] > rL.v,
+      lb: hi && f[i] > fH.v && r[i] < rH.v, sb: hi && f[i] < fH.v && r[i] > rH.v
+    };
+    const nla = c.la && !prev.la, nlb = c.lb && !prev.lb, nsa = c.sa && !prev.sa, nsb = c.sb && !prev.sb;
+    const L = nla || nlb, S = nsa || nsb;
+    if (L && !S) out.push({ i, dir: 'up', cs: nla ? 'low' : 'high' });
+    else if (S && !L) out.push({ i, dir: 'down', cs: nsa ? 'low' : 'high' });
+    prev = c;
   }
   return out;
 }
@@ -544,7 +608,7 @@ function updSignals(f, force) {
   const bars = f.bars, key = S.sigShow + ':' + f.tf + ':' + bars.length + ':' + (bars[0] && bars[0].time);
   if (!force && key === sigKey) return; sigKey = key;
   const on = S.sigShow && f.tf === '1h' && bars.length > 30; // 검증된 1시간봉에서만 표시
-  sigMk.setMarkers(on ? xdivSignals(bars, f.ind(), bars.length - 2).map(x => x.dir === 'up'
+  sigMk.setMarkers(on ? frSignals(f.ind(), bars.length - 2, 3, 60).map(x => x.dir === 'up'
     ? { time: bars[x.i].time, position: 'belowBar', color: '#c4913f', shape: 'arrowUp', text: '롱' }
     : { time: bars[x.i].time, position: 'aboveBar', color: '#c0503a', shape: 'arrowDown', text: '숏' }) : []);
 }
@@ -775,7 +839,7 @@ function onAlertFeed(type, info, f) {
     let hitDir = false, barT;
     if (a.kind === 'xdiv') {
       if (!(type === 'tick' && info.closed)) continue;
-      const s = xdivSignals(f.bars, f.ind(), n - 1).find(x => x.i === n - 1 && (a.dir === 'any' || a.dir === x.dir));
+      const s = frSignals(f.ind(), n - 1, 3, 60).find(x => x.i === n - 1 && (a.dir === 'any' || a.dir === x.dir));
       if (s) fire(a, f, f.bars[n - 1].time, s.dir);
       continue;
     }
@@ -1046,6 +1110,149 @@ $('srvOff').onclick = () => {
 };
 setInterval(() => { if (!document.hidden) pull(); }, 30000);
 document.addEventListener('visibilitychange', () => { if (!document.hidden) pull(); });
+
+/* ---------- 신호 백테스트 ---------- */
+(() => {
+  const IVB = { '15m': 900e3, '1h': 3600e3, '4h': 14400e3 }, BYI = { '15m': '15', '1h': '60', '4h': '240' };
+  const cache = {};
+  const fetchJ = async u => { const r = await fetch(u); if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); };
+  async function page(tf, end) { // 1000봉, end 이전
+    for (const h of ['https://data-api.binance.vision', 'https://api.binance.com']) {
+      try { const k = await fetchJ(`${h}/api/v3/klines?symbol=ETHUSDT&interval=${tf}&limit=1000&endTime=${end}`); return k.map(x => ({ t: x[0], open: +x[1], high: +x[2], low: +x[3], close: +x[4] })); } catch (e) {}
+    }
+    const j = await fetchJ(`https://api.bybit.com/v5/market/kline?category=spot&symbol=ETHUSDT&interval=${BYI[tf]}&limit=1000&end=${end}`);
+    return j.result.list.map(x => ({ t: +x[0], open: +x[1], high: +x[2], low: +x[3], close: +x[4] })).reverse();
+  }
+  async function load(tf, yrs) {
+    const need = Date.now() - yrs * 365 * 86400e3 - 300 * IVB[tf];
+    let got = cache[tf] || [];
+    if (got.length && got[0].t <= need) return got;
+    let end = got.length ? got[0].t - 1 : Date.now();
+    while (end > need) {
+      $('btSt').textContent = `데이터 받는 중… ${got.length.toLocaleString()}봉`;
+      const k = await page(tf, end); if (!k.length) break;
+      got = k.concat(got); end = k[0].t - 1;
+    }
+    got = got.filter((b, i, a) => !i || b.t > a[i - 1].t);
+    return (cache[tf] = got);
+  }
+  function atrAbs(b, len) { const n = b.length, o = new Array(n).fill(null); let a = 0;
+    for (let i = 0; i < n; i++) { const pc = i ? b[i - 1].close : b[i].close, tr = Math.max(b[i].high - b[i].low, Math.abs(b[i].high - pc), Math.abs(b[i].low - pc));
+      if (i < len) { a += tr; if (i === len - 1) { a /= len; o[i] = a; } } else { a = (a * (len - 1) + tr) / len; o[i] = a; } } return o; }
+  function exitOf(b, i, dir, A, tpM, H) {
+    const e = b[i].close, T = e + dir * tpM * A, Sx = e - dir * A;
+    for (let j = i + 1; j <= Math.min(i + H, b.length - 1); j++) {
+      const sl = dir > 0 ? b[j].low <= Sx : b[j].high >= Sx, tp = dir > 0 ? b[j].high >= T : b[j].low <= T;
+      if (sl) return { j, px: Sx, k: '손절' }; if (tp) return { j, px: T, k: '익절' };
+    }
+    if (i + H > b.length - 1) return null;
+    return { j: i + H, px: b[i + H].close, k: '시간' };
+  }
+  // 상위 시간봉 추세: 각 봉에서 "직전에 마감된" 상위봉 종가 vs 상위봉 SMA20 (+1 위, -1 아래, 0 모름)
+  function htfTrend(b, hMs, len) {
+    const out = new Array(b.length).fill(0), closes = []; let g = null, lastClose = null, trend = 0;
+    for (let i = 0; i < b.length; i++) {
+      const gi = Math.floor(b[i].t / hMs);
+      if (g !== null && gi !== g) { // 상위봉 하나가 마감됨
+        closes.push(lastClose);
+        if (closes.length >= len) { let s = 0; for (let k = closes.length - len; k < closes.length; k++) s += closes[k]; trend = lastClose > s / len ? 1 : lastClose < s / len ? -1 : 0; }
+      }
+      g = gi; lastClose = b[i].close; out[i] = trend;
+    }
+    return out;
+  }
+  function smaCross(b, tr, len) {
+    const c = b.map(x => x.close), m = new Array(c.length).fill(null), out = []; let s = 0;
+    for (let i = 0; i < c.length; i++) { s += c[i]; if (i >= len) s -= c[i - len]; if (i >= len - 1) m[i] = s / len; }
+    for (let i = len; i < c.length - 1; i++) {
+      if (m[i - 1] == null) continue;
+      if (tr[i] < 0 && c[i - 1] >= m[i - 1] && c[i] < m[i]) out.push({ i, dir: 'down', cs: 'sma' });
+      if (tr[i] > 0 && c[i - 1] <= m[i - 1] && c[i] > m[i]) out.push({ i, dir: 'up', cs: 'sma' });
+    }
+    return out;
+  }
+  const HTF = { '15m': 4 * 3600e3, '1h': 4 * 3600e3, '4h': 86400e3 };
+  function signals(b, P) {
+    const fi = calcFisher(b, 20), I = { fish: fi.f, rsi: calcRSI(b.map(x => x.close), 20) };
+    const fr = () => frSignals(I, b.length - 2, P.pn, P.gap);
+    if (P.str === 'fr') return fr();
+    const tr = htfTrend(b, HTF[P.tf], 20);
+    if (P.str === 'sma') return smaCross(b, tr, 20);
+    if (P.str === 'frf') return fr().filter(s => (s.dir === 'up' ? 1 : -1) === tr[s.i]);
+    const all = fr().concat(smaCross(b, tr, 20)).sort((x, y) => x.i - y.i), out = [];
+    for (const x of all) { const p = out[out.length - 1]; if (p && p.i === x.i) { if (p.dir !== x.dir) out.pop(); continue; } out.push(x); } // 같은 봉 반대 신호는 둘 다 버림
+    return out;
+  }
+  function run(b, P) {
+    const A = atrAbs(b, 20), FEE = 0.0008;
+    const start = Date.now() - P.yrs * 365 * 86400e3;
+    const sig = signals(b, P).filter(s => b[s.i].t >= start && A[s.i]);
+    const T = []; let busy = -1;
+    for (const s of sig) {
+      if (s.i <= busy) continue;
+      const dir = s.dir === 'up' ? 1 : -1, x = exitOf(b, s.i, dir, A[s.i], P.tp, P.hold); if (!x) continue;
+      const e = b[s.i].close, raw = dir * (x.px - e) / e - FEE;
+      T.push({ t: b[s.i].t, dir, cs: s.cs, e, k: x.k, R: raw * e / A[s.i], ret: P.lev * raw }); busy = x.j;
+    }
+    let bw = 0, bn = 0;
+    for (let i = b.findIndex(x => x.t >= start); i > 0 && i < b.length - P.hold - 1; i += 7) for (const d of [1, -1]) { const x = exitOf(b, i, d, A[i], P.tp, P.hold); if (!x) continue; bn++; if (d * (x.px - b[i].close) / b[i].close - FEE > 0) bw++; }
+    return { T, signals: sig.length, base: bn ? bw / bn * 100 : null, first: b.find(x => x.t >= start).t, last: b[b.length - 1].t };
+  }
+  const pc = v => (v >= 0 ? '+' : '') + v.toFixed(1) + '%';
+  const kd = t => new Date(t + 9 * 3600e3);
+  const ymd = t => { const d = kd(t); return `${d.getUTCFullYear()}.${d.getUTCMonth() + 1}.${d.getUTCDate()}`; };
+  const grp = a => { const n = a.length, w = a.filter(t => t.R > 0).length; return { n, win: n ? w / n * 100 : 0, R: n ? a.reduce((s, t) => s + t.R, 0) / n : 0 }; };
+  function render(res, P) {
+    const T = res.T; if (!T.length) { $('btOut').innerHTML = '<p class="note">이 기간에 거래가 없었어요.</p>'; return; }
+    let eq = P.cap, pk = eq, dd = 0, st = 0, mx = 0; const cv = [{ t: res.first, v: eq }];
+    for (const t of T) { eq *= 1 + t.ret; t.eq = eq; pk = Math.max(pk, eq); dd = Math.max(dd, 1 - eq / pk); st = t.R <= 0 ? st + 1 : 0; mx = Math.max(mx, st); cv.push({ t: t.t, v: eq }); }
+    const g = grp(T), row = (nm, a) => { const x = grp(a); return `<tr><td>${nm}</td><td>${x.n}</td><td>${x.n ? x.win.toFixed(1) + '%' : '—'}</td><td class="${x.R >= 0 ? 'pos' : 'neg'}">${x.n ? (x.R >= 0 ? '+' : '') + x.R.toFixed(2) + 'R' : '—'}</td></tr>`; };
+    const yrs = [...new Set(T.map(t => kd(t.t).getUTCFullYear()))];
+    $('btOut').innerHTML = `<h3>요약 · ${ymd(res.first)} ~ ${ymd(res.last)} · ${P.tf}</h3><p class="note" style="margin:0">${$('btStr').selectedOptions[0].text}</p>
+      <div class="kpi">
+        <div class="k"><small>거래 (신호 ${res.signals})</small><b>${T.length}번</b></div>
+        <div class="k"><small>승률 (손익분기 ${(100 / (1 + P.tp)).toFixed(0)}%)</small><b>${g.win.toFixed(1)}%</b></div>
+        <div class="k"><small>거래당 평균</small><b class="${g.R >= 0 ? 'pos' : 'neg'}">${(g.R >= 0 ? '+' : '') + g.R.toFixed(2)}R</b></div>
+        <div class="k"><small>최종 금액 (${P.lev}배)</small><b>${Math.round(eq).toLocaleString('ko-KR')}원</b></div>
+        <div class="k"><small>수익률</small><b class="${eq >= P.cap ? 'pos' : 'neg'}">${pc((eq / P.cap - 1) * 100)}</b></div>
+        <div class="k"><small>최대 하락 · 연패</small><b>-${(dd * 100).toFixed(1)}% · ${mx}</b></div>
+      </div>
+      <p class="note">아무 때나 진입한 승률(같은 손익비): ${res.base != null ? res.base.toFixed(1) + '%' : '—'} · R = 손절폭(ATR 1배) 기준 손익</p>
+      <h3>잔고 흐름</h3><canvas id="btCv"></canvas>
+      <h3>경우별 · 연도별</h3><table class="bt"><tr><th>구분</th><th>거래</th><th>승률</th><th>평균</th></tr>
+        ${[['low', '저점 쪽'], ['high', '고점 쪽'], ['sma', 'SMA20 돌파']].filter(([c]) => T.some(t => t.cs === c)).map(([c, nm]) => row(nm + ' → 롱', T.filter(t => t.cs === c && t.dir > 0)) + row(nm + ' → 숏', T.filter(t => t.cs === c && t.dir < 0))).join('')}
+        ${row('롱 전체', T.filter(t => t.dir > 0))}${row('숏 전체', T.filter(t => t.dir < 0))}
+        ${yrs.map(y => row(y + '년', T.filter(t => kd(t.t).getUTCFullYear() === y))).join('')}</table>
+      <h3>최근 거래 15개</h3><table class="bt"><tr><th>시각</th><th>방향</th><th>진입</th><th>결과</th><th>잔고</th></tr>
+        ${T.slice(-15).reverse().map(t => { const d = kd(t.t); return `<tr><td>${d.getUTCMonth() + 1}/${d.getUTCDate()} ${String(d.getUTCHours()).padStart(2, '0')}시</td><td class="${t.dir > 0 ? 'pos' : 'neg'}">${t.dir > 0 ? '롱' : '숏'}</td><td>${fmt(t.e)}</td><td class="${t.ret >= 0 ? 'pos' : 'neg'}">${t.k} ${pc(t.ret * 100)}</td><td>${Math.round(t.eq / 1e4)}만</td></tr>`; }).join('')}</table>`;
+    draw(cv, P.cap);
+  }
+  function draw(cv, cap) {
+    const el = $('btCv'), dpr = devicePixelRatio || 1, w = el.clientWidth, h = el.clientHeight; el.width = w * dpr; el.height = h * dpr;
+    const x = el.getContext('2d'); x.scale(dpr, dpr);
+    const t0 = cv[0].t, t1 = cv[cv.length - 1].t, vs = cv.map(p => p.v), lo = Math.min(cap, ...vs), hi = Math.max(cap, ...vs), pad = (hi - lo) * 0.08 || 1;
+    const X = t => 6 + (w - 62) * (t - t0) / Math.max(t1 - t0, 1), Y = v => h - 16 - (h - 26) * (v - lo + pad) / (hi - lo + 2 * pad);
+    x.font = "10px 'IBM Plex Mono', monospace"; x.fillStyle = '#8d8a82';
+    x.strokeStyle = '#4a4a46'; x.setLineDash([3, 3]); x.beginPath(); x.moveTo(6, Y(cap)); x.lineTo(w - 56, Y(cap)); x.stroke(); x.setLineDash([]);
+    x.fillText(Math.round(cap / 1e4) + '만', w - 52, Y(cap) + 3); x.fillText(Math.round(vs[vs.length - 1] / 1e4) + '만', w - 52, Y(vs[vs.length - 1]) + 3);
+    x.strokeStyle = '#e4e0d4'; x.lineWidth = 1.6; x.beginPath(); cv.forEach((p, i) => i ? x.lineTo(X(p.t), Y(p.v)) : x.moveTo(X(p.t), Y(p.v))); x.stroke();
+    x.fillText(ymd(t0), 6, h - 3); const e = ymd(t1); x.fillText(e, w - 62 - x.measureText(e).width, h - 3);
+  }
+  $('openBt').onclick = () => { closeModals(); openModal('mBt'); };
+  $('btTf').onchange = () => { if ($('btTf').value === '15m') $('btYrs').value = '1'; };
+  $('btRun').onclick = async () => {
+    const v = (id, d, lo, hi) => Math.max(lo, Math.min(hi, +$(id).value || d));
+    const P = { str: $('btStr').value, tf: $('btTf').value, yrs: +$('btYrs').value, tp: +$('btTp').value, lev: v('btLev', 3, 1, 20), cap: v('btCap', 1e6, 1, 1e12), pn: v('btPn', 3, 1, 10), gap: v('btGap', 60, 5, 300), hold: v('btHold', 48, 5, 500) };
+    if (P.tf === '15m') P.yrs = 1;
+    $('btRun').disabled = true;
+    try {
+      const b = await load(P.tf, P.yrs);
+      $('btSt').textContent = '계산 중…'; await new Promise(r => setTimeout(r, 30));
+      render(run(b, P), P); $('btSt').textContent = `완료 · ${b.length.toLocaleString()}봉 사용`;
+    } catch (e) { $('btSt').textContent = '데이터를 받지 못했어요. 인터넷 연결을 확인하고 다시 눌러 주세요.'; }
+    $('btRun').disabled = false;
+  };
+})();
 
 /* ---------- 시작 ---------- */
 setTf(S.tf in TFS ? S.tf : '1h');

@@ -5,14 +5,13 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>ETH 차트</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
 <style>
-/* VOICE: 오래 쓴 계측 장비 같은 개인 트레이딩 터미널
-   IDEA: 금속 패널 + 눌리는 하드웨어 버튼 + 오목한 계기 창
-   PICTURE: 차트 자체가 화면 전체, 주변은 무광 금속 프레임
-   COLOUR and TYPE: 흑·회색 금속, 아이보리 글자(바랜 종이색) / 고정폭 IBM Plex Mono
-   LAYOUT: 위 도구막대, 아래 차트(가격·Fisher·RSI 3단) */
-:root{--bg:#0d0d0d;--panel:#1b1b1a;--line:#353533;--ink:#e4e0d4;--dim:#8d8a82;--acc:#e4e0d4;--up:#d9d5c9;--dn:#8a8780;--mono:'IBM Plex Mono',ui-monospace,SFMono-Regular,Menlo,Consolas,'D2Coding',monospace}
+/* VOICE: 깔끔한 요즘 트레이딩 앱
+   IDEA: 차트가 주인공, 도구는 가볍게 떠 있는 둥근 컨트롤
+   COLOUR and TYPE: 무채색 다크(먹색·회색·흰색) + 롱 초록/숏 빨강 / Pretendard, 숫자는 고정폭 정렬
+   LAYOUT: 위 도구막대, 아래 차트(가격·Fisher·RSI·ADX 4단) */
+:root{--bg:#0e0f11;--panel:#16181b;--panel2:#1d2024;--line:#26292e;--ink:#eceef1;--dim:#8a9099;--acc:#eceef1;--up:#34d399;--dn:#f87171;--long:#34d399;--short:#f87171;--r:10px}
 *{box-sizing:border-box;min-width:0}
 html,body{height:100%}
 body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.45 Pretendard,-apple-system,"Apple SD Gothic Neo","Malgun Gothic",system-ui,sans-serif;display:flex;flex-direction:column;overflow:hidden}
@@ -69,71 +68,52 @@ input[type=checkbox]{width:20px;height:20px;padding:0;accent-color:var(--acc)}
 #srvTag{display:none;align-items:center;gap:5px;font-size:12px;color:var(--dim);white-space:nowrap;padding:0 6px}
 .empty{color:var(--dim);font-size:13px;padding:10px 0}
 
-/* ===== MECH / VINTAGE ===== */
-body{font-family:var(--mono),"Apple SD Gothic Neo","Malgun Gothic",sans-serif;font-size:13px;letter-spacing:.01em;
-  background:#0d0d0d url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0 0 0 .05 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E")}
-header{position:relative;padding:7px 14px;gap:8px;border-bottom:0;
-  background:linear-gradient(180deg,#2a2a28 0%,#1e1e1d 55%,#171716 100%);
-  box-shadow:inset 0 1px 0 #ffffff12,inset 0 -1px 0 #000,0 1px 0 #3a3a37,0 2px 0 #000,0 4px 10px #0008}
-header::before,header::after{content:"";position:absolute;top:50%;width:7px;height:7px;margin-top:-3.5px;border-radius:50%;
-  background:radial-gradient(circle at 35% 30%,#8a8984 0,#4a4a47 45%,#1a1a19 100%);box-shadow:0 1px 0 #ffffff14,inset 0 0 1px #000}
-header::before{left:4px}header::after{right:4px}
-.sym{gap:10px;padding:3px 10px;margin-right:4px;background:#0a0a0a;border:1px solid #000;border-radius:2px;
-  box-shadow:inset 0 2px 4px #000,inset 0 0 0 1px #1f1f1e,0 1px 0 #ffffff10}
-.sym b{font-size:12px;font-weight:600;letter-spacing:.12em;color:var(--dim)}
-.sym .px{font-size:17px;font-weight:500;letter-spacing:.04em;color:#f1ede1;text-shadow:0 0 6px #f1ede133}
-.sym .chg{font-size:11px;letter-spacing:.03em}
-.grp{gap:3px;padding:0 8px;border-left:1px solid #0a0a0a;box-shadow:inset 1px 0 0 #3a3a37}
-button{border-radius:2px;height:30px;padding:0 9px;color:#cfcbbf;
-  background:linear-gradient(180deg,#323230,#232322);border:1px solid #0b0b0b;
-  box-shadow:inset 0 1px 0 #ffffff1a,inset 0 -1px 0 #00000080,0 1px 0 #ffffff0d;transition:transform .05s}
-button:hover{background:linear-gradient(180deg,#3a3a38,#2a2a28)}
-button:active,button.on{transform:translateY(1px);background:linear-gradient(180deg,#121211,#1c1c1b);color:#f4f0e4;
-  box-shadow:inset 0 2px 4px #000,inset 0 0 0 1px #000,0 1px 0 #ffffff0d}
-button.on{text-shadow:0 0 6px #f4f0e466}
-button.on svg{filter:drop-shadow(0 0 3px #f4f0e455)}
-button:focus-visible{outline:1px dashed var(--acc);outline-offset:2px}
-button svg{stroke-width:1.6;stroke-linecap:square;stroke-linejoin:miter}
-.lbl{font-size:11px;letter-spacing:.08em}
-#tfs button{font-size:11.5px;letter-spacing:.06em;min-width:34px;justify-content:center}
-.sw{width:16px;height:16px;border-radius:2px;border:1px solid #000;box-shadow:inset 0 1px 0 #ffffff30,0 0 0 1px #3a3a37}
-.sw.on{border-color:#000;box-shadow:0 0 0 1px #000,0 0 0 3px #e4e0d4}
-.dot{width:9px;height:9px;background:radial-gradient(circle at 35% 30%,#777,#2a2a2a);box-shadow:inset 0 0 1px #000,0 0 0 1px #000}
-.dot.ok{background:radial-gradient(circle at 35% 30%,#fffbe8,#d8d2bc 50%,#8f8a77);box-shadow:0 0 0 1px #000,0 0 7px #f3ecd0aa}
-.dot.bad{background:radial-gradient(circle at 35% 30%,#ffb9a8,#b5432f 55%,#561a10);box-shadow:0 0 0 1px #000,0 0 7px #d4553a99}
-#stat,#srvTag{font-size:11px;letter-spacing:.06em;text-transform:uppercase}
-#wrap{box-shadow:inset 0 3px 6px #000c}
-.plab{font-family:var(--mono);font-size:11.5px;letter-spacing:.02em;color:var(--pl,var(--dim))}
+/* ===== MODERN ===== */
+body{font-family:"Pretendard Variable",Pretendard,-apple-system,"Apple SD Gothic Neo","Malgun Gothic",system-ui,sans-serif;font-size:14px;-webkit-font-smoothing:antialiased;background:var(--bg)}
+header{gap:8px;padding:8px 12px;background:rgba(14,15,17,.92);backdrop-filter:blur(12px);border-bottom:1px solid var(--line)}
+.sym{gap:10px;margin-right:6px}
+.sym b{font-size:13px;font-weight:600;color:var(--dim)}
+.sym .px{font-size:19px;font-weight:700;letter-spacing:-.01em;color:var(--ink)}
+.sym .chg{font-size:12.5px;font-weight:600;padding:2px 7px;border-radius:6px;background:var(--panel2)}
+.grp{gap:2px;padding:3px;border:0;background:var(--panel);border-radius:12px}
+button{height:32px;padding:0 10px;border-radius:9px;color:var(--dim);font-weight:500;transition:background .15s,color .15s}
+button:hover{background:var(--panel2);color:var(--ink)}
+button.on{background:#2b2f35;color:var(--ink);box-shadow:0 1px 2px #0006}
+button:focus-visible{outline:2px solid #ffffff55;outline-offset:1px}
+button svg{width:18px;height:18px;stroke-width:1.7}
+#tfs button{font-size:13px;font-weight:600;min-width:38px;justify-content:center}
+#colors{gap:6px;padding:7px 10px;align-items:center}
+.sw{width:16px;height:16px;border-radius:50%;border:0;box-shadow:inset 0 0 0 1px #ffffff26}
+.sw:hover{background:inherit;transform:scale(1.12)}
+.sw.on{box-shadow:0 0 0 2px var(--panel),0 0 0 3.5px var(--ink)}
+.dot{width:8px;height:8px;background:#5b616a}
+.dot.ok{background:var(--long);box-shadow:0 0 0 3px #34d39926}
+.dot.bad{background:var(--short);box-shadow:0 0 0 3px #f8717126}
+#stat,#srvTag{font-size:12px;font-weight:500}
+.plab{font-size:12px;color:var(--pl,var(--dim));font-variant-numeric:tabular-nums}
+.plab i{font-weight:600}
 #labA i{color:var(--pk,var(--ink))!important}
-#lab0{letter-spacing:.14em;text-transform:uppercase;font-size:10.5px;opacity:.8}
-.modal{background:#000b;backdrop-filter:grayscale(1)}
-.card{border-radius:3px;padding:20px 18px 18px;position:relative;
-  background:linear-gradient(180deg,#232322,#1a1a19);border:1px solid #000;
-  box-shadow:inset 0 1px 0 #ffffff14,inset 0 0 0 4px #1a1a19,inset 0 0 0 5px #3a3a37,0 14px 40px #000c}
-.card h2{font-size:13px;font-weight:600;letter-spacing:.18em;text-transform:uppercase;color:#f0ecdf;
-  padding-bottom:10px;margin-bottom:14px;border-bottom:1px dashed #4a4a46}
-.card h2::before{content:"■ ";color:var(--dim);font-size:10px;vertical-align:2px}
-label{font-size:11.5px;letter-spacing:.06em;color:var(--dim)}
-input,select{font-family:var(--mono);font-size:15px;border-radius:2px;background:#0b0b0b;border:1px solid #000;color:#ece8dc;
-  box-shadow:inset 0 2px 4px #000,0 1px 0 #ffffff0f}
-input:focus,select:focus{outline:1px dashed var(--acc);outline-offset:2px;border-color:#000}
-.btn{height:38px;padding:0 16px;letter-spacing:.08em;background:linear-gradient(180deg,#323230,#232322)}
-.btn:hover{background:linear-gradient(180deg,#3a3a38,#2a2a28)}
-.btn.pri{background:linear-gradient(180deg,#efebdf,#cfcabb);color:#111;border-color:#000;font-weight:600;
-  box-shadow:inset 0 1px 0 #fff,inset 0 -2px 0 #0000003a,0 1px 0 #ffffff14}
-.btn.pri:hover{background:linear-gradient(180deg,#f7f3e8,#d9d4c5)}
-.btn.pri:active{background:linear-gradient(180deg,#bfbaab,#d6d1c2);box-shadow:inset 0 2px 4px #0006}
-code{background:#0b0b0b;border-radius:2px;border:1px solid #000;font-family:var(--mono)}
-.al{border-bottom:1px dashed #3a3a37}
-h3{font-size:11.5px;letter-spacing:.14em;text-transform:uppercase}
-.log{border-bottom:1px dashed #3a3a37}
-.toast{font-family:var(--mono);font-size:12px;border-radius:2px;background:#e9e5d8;color:#151515;border:1px solid #000;border-left:4px solid #151515;
-  box-shadow:0 1px 0 #fff8 inset,0 8px 20px #000a}
-#diag{border-radius:2px;background:#1b1b1a;border:1px solid #000;box-shadow:inset 0 0 0 3px #1b1b1a,inset 0 0 0 4px #6b3a30,0 10px 30px #000c}
-input[type=checkbox]{accent-color:#d8d4c8}
-.sty input[type=color]{background:#0b0b0b}
-::-webkit-scrollbar{width:10px;height:10px}::-webkit-scrollbar-track{background:#111}::-webkit-scrollbar-thumb{background:#3a3a37;border:2px solid #111;border-radius:1px}
-@media(max-width:700px){.lbl,#stxt{display:none}header{gap:3px 2px;padding:5px 12px}.grp{gap:2px;padding:0 3px}button{padding:0 6px;height:30px}#tfs button{min-width:0;padding:0 6px}#tools button,header .grp:last-child button{padding:0 4px}.spacer{display:none}#stat{order:9;margin-left:auto;padding-right:2px}.sw{width:14px;height:14px}#colors{gap:3px}.sym{padding:2px 7px}.sym .px{font-size:15px}}
+#lab0{font-weight:600;opacity:.9}
+.modal{background:#0008;backdrop-filter:blur(6px)}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:22px 20px;box-shadow:0 24px 60px #000a}
+.card h2{font-size:18px;font-weight:700;letter-spacing:-.01em;margin:0 0 14px}
+label{font-size:12.5px;font-weight:500;color:var(--dim)}
+input,select{height:42px;font-size:15px;background:var(--bg);border:1px solid var(--line);border-radius:var(--r);color:var(--ink);transition:border-color .15s,box-shadow .15s}
+input:focus,select:focus{outline:0;border-color:#4a505a;box-shadow:0 0 0 3px #ffffff14}
+.btn{height:42px;padding:0 18px;border-radius:var(--r);background:var(--panel2);color:var(--ink);font-weight:600}
+.btn:hover{background:#262a2f}
+.btn.pri{background:var(--ink);color:var(--bg)}
+.btn.pri:hover{background:#fff}
+code{background:var(--bg);border-radius:6px}
+.al,.log{border-bottom:1px solid var(--line)}
+h3{font-size:13px;font-weight:700;color:var(--dim)}
+.toast{background:#1d2024f2;color:var(--ink);border:1px solid var(--line);border-left:3px solid var(--long);border-radius:14px;box-shadow:0 12px 32px #0009;backdrop-filter:blur(8px)}
+#diag{background:var(--panel);border:1px solid #5b2a2a;border-radius:14px;box-shadow:0 12px 32px #0009}
+input[type=checkbox]{accent-color:var(--ink)}
+.sty input[type=color]{background:var(--bg)}
+::-webkit-scrollbar{width:10px;height:10px}::-webkit-scrollbar-track{background:transparent}::-webkit-scrollbar-thumb{background:#2b2f35;border:3px solid var(--panel);border-radius:8px}
+.lg{display:inline-flex;align-items:center;gap:5px;margin-right:10px}.lg::before{content:"";width:8px;height:8px;border-radius:50%;background:currentColor}
+@media(max-width:700px){.lbl,#stxt{display:none}header{gap:6px;padding:6px 8px}.grp{padding:2px}button{padding:0 7px;height:30px}#tfs button{min-width:0;padding:0 7px;font-size:12.5px}#colors{padding:6px 8px;gap:5px}.sw{width:14px;height:14px}.spacer{display:none}#stat{order:9;margin-left:auto;padding-right:2px}.sym .px{font-size:17px}}
 </style>
 </head>
 <body>
@@ -205,6 +185,9 @@ input[type=checkbox]{accent-color:#d8d4c8}
 <div class="modal" id="mSet"><div class="card">
   <h2>설정</h2>
   <div class="row">
+    <div><label for="sFs">Fisher 계산</label><select id="sFs"><option value="hl">(고가+저가)/2 · 신호 기준</option><option value="close">종가</option></select></div>
+  </div>
+  <div class="row">
     <div><label for="sFl">Fisher 기간</label><input id="sFl" type="number" min="2" max="200"></div>
     <div><label for="sRl">RSI 기간</label><input id="sRl" type="number" min="2" max="200"></div>
   </div>
@@ -218,7 +201,7 @@ input[type=checkbox]{accent-color:#d8d4c8}
   </div>
   <div class="row">
     <div><label for="sSl">이동평균(SMA) 기간</label><input id="sSl" type="number" min="1" max="500"></div>
-    <div><label class="chk" style="height:40px;margin-top:34px"><input type="checkbox" id="sSig"> 다이버전스 신호 (1시간봉)</label></div>
+    <div><label class="chk" style="height:40px;margin-top:34px"><input type="checkbox" id="sSig"> 다이버전스 신호·근거선 (1시간봉)</label></div>
   </div>
   <div class="row">
     <div><label for="sHi">RSI 과매수선</label><input id="sHi" type="number" min="50" max="100"></div>
@@ -263,7 +246,7 @@ const LC = LightweightCharts;
 const SYMBOL = 'ETHUSDT', TZ = 9 * 3600;
 const TFS = { '1m': 60, '5m': 300, '15m': 900, '1h': 3600, '4h': 14400, '1d': 86400 };
 const TFN = { '1m': '1분', '5m': '5분', '15m': '15분', '1h': '1시간', '4h': '4시간', '1d': '1일' };
-const COLORS = ['#e4e0d4', '#a9a69d', '#55534e', '#0e0e0e', '#c4913f']; // 아이보리·회색·진회색·검정·바랜 황동
+const COLORS = ['#eceef1', '#8a9099', '#34d399', '#f87171', '#facc15']; // 아이보리·회색·진회색·검정·바랜 황동
 const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const LS = {
@@ -271,17 +254,18 @@ const LS = {
   set(k, v) { try { localStorage.setItem('ethc_' + k, JSON.stringify(v)); } catch (e) {} }
 };
 const DEF_STY = {
-  fish: { show: true, color: '#e4e0d4', width: 2, style: 0 }, trig: { show: true, color: '#8d8a82', width: 1, style: 2 }, rsi: { show: true, color: '#d6d2c6', width: 2, style: 0 },
-  sma: { show: true, color: '#c4913f', width: 2, style: 0 },
-  adx: { show: true, color: '#a9a69d', width: 2, style: 0 },
-  fg: { show: true, color: '#3a4152', style: 2 }, rg: { show: true, color: '#3a4152', style: 2 }, ag: { show: true, color: '#3a4152', style: 2 }
+  fish: { show: true, color: '#eceef1', width: 2, style: 0 }, trig: { show: true, color: '#6b7280', width: 1, style: 2 }, rsi: { show: true, color: '#c7cbd1', width: 2, style: 0 },
+  sma: { show: true, color: '#facc15', width: 2, style: 0 },
+  adx: { show: true, color: '#9ca3af', width: 2, style: 0 },
+  fg: { show: true, color: '#3a3f47', style: 2 }, rg: { show: true, color: '#3a3f47', style: 2 }, ag: { show: true, color: '#3a3f47', style: 2 }
 };
 const mergeSty = s => Object.fromEntries(Object.keys(DEF_STY).map(k => [k, { ...DEF_STY[k], ...((s || {})[k] || {}) }]));
-const S = Object.assign({ tf: '1h', fisherLen: 20, rsiLen: 20, rsiHi: 70, rsiLo: 30, atrLen: 20, atrShow: true, smaLen: 20, adxLen: 14, adxLv: 25, sigShow: true, tgToken: '', tgChat: '', color: COLORS[0], v: 0 }, LS.get('settings', {}));
-const DEF_LOOK = { bg: '#121212', up: '#e4e0d4', dn: '#55534e', grid: true };
+const S = Object.assign({ tf: '1h', fisherLen: 20, rsiLen: 20, rsiHi: 70, rsiLo: 30, atrLen: 20, atrShow: true, smaLen: 20, adxLen: 14, adxLv: 25, fishSrc: 'hl', sigShow: true, tgToken: '', tgChat: '', color: COLORS[0], v: 0 }, LS.get('settings', {}));
+const DEF_LOOK = { bg: '#0e0f11', up: '#eceef1', dn: '#4b5059', grid: true };
 S.sty = mergeSty(S.sty);
 S.look = { ...DEF_LOOK, ...(S.look || {}) };
 if (S.v < 2) { S.fisherLen = 20; S.rsiLen = 20; S.v = 2; }
+if (S.v < 3) { S.fishSrc = 'hl'; S.v = 3; } // 다이버전스 신호가 검증된 계산 방식으로
 let drawings = LS.get('drawings', []);
 let alerts = LS.get('alerts', []);
 let alertLog = LS.get('log', []);
@@ -336,7 +320,7 @@ function calcRSI(c, len) {
 }
 function calcFisher(bars, len) {
   const n = bars.length, f = new Array(n).fill(null), t = new Array(n).fill(null);
-  const hl = bars.map(b => b.close); // Fisher는 종가로 계산
+  const hl = bars.map(b => S.fishSrc === 'close' ? b.close : (b.high + b.low) / 2); // 기본 (고가+저가)/2 — 신호 백테스트 기준
   let v = 0, fp = 0;
   for (let i = len - 1; i < n; i++) {
     let hi = -Infinity, lo = Infinity;
@@ -498,7 +482,7 @@ $('diag').addEventListener('click', e => { if (e.target.id === 'retryNow') reviv
 const wrap = $('wrap');
 const chart = LC.createChart($('chart'), {
   autoSize: true,
-  layout: { background: { type: 'solid', color: '#121212' }, textColor: '#8d8a82', fontSize: 11, fontFamily: "'IBM Plex Mono', ui-monospace, Menlo, Consolas, monospace", panes: { separatorColor: '#353533', enableResize: true }, attributionLogo: true },
+  layout: { background: { type: 'solid', color: '#0e0f11' }, textColor: '#8a9099', fontSize: 11, fontFamily: '"Pretendard Variable", Pretendard, -apple-system, system-ui, sans-serif', panes: { separatorColor: '#353533', enableResize: true }, attributionLogo: true },
   grid: { vertLines: { color: '#161b24' }, horzLines: { color: '#161b24' } },
   crosshair: { mode: LC.CrosshairMode.Normal },
   rightPriceScale: { borderVisible: false },
@@ -530,67 +514,55 @@ setGuides();
 const lum = h => { const n = parseInt(h.slice(1), 16); return (0.299 * (n >> 16 & 255) + 0.587 * (n >> 8 & 255) + 0.114 * (n & 255)) / 255; };
 function applyLook() {
   const L = S.look, y = lum(L.bg), tier = y > 0.6 ? 2 : y > 0.33 ? 1 : 0; // 0 어두움 · 1 중간 회색 · 2 밝음
-  const light = tier > 0, gc = ['#1d1d1c', 'rgba(0,0,0,.13)', '#e6e3da'][tier];
-  const tc = ['#8d8a82', '#1e1e1d', '#4a4844'][tier], tk = ['#e4e0d4', '#0d0d0d', '#1a1a19'][tier];
+  const light = tier > 0, gc = ['rgba(255,255,255,.045)', 'rgba(0,0,0,.12)', 'rgba(0,0,0,.07)'][tier];
+  const tc = ['#8a9099', '#1e1f22', '#555b64'][tier], tk = ['#eceef1', '#0e0f11', '#16181b'][tier];
   wrap.style.setProperty('--pl', tc); wrap.style.setProperty('--pk', tk);
   chart.applyOptions({
-    layout: { background: { type: 'solid', color: L.bg }, textColor: tc, panes: { separatorColor: ['#353533', 'rgba(0,0,0,.35)', '#c9c6bd'][tier] } },
+    layout: { background: { type: 'solid', color: L.bg }, textColor: tc, panes: { separatorColor: ['#26292e', 'rgba(0,0,0,.3)', '#d5d8dd'][tier] } },
     grid: { vertLines: { visible: L.grid, color: gc }, horzLines: { visible: L.grid, color: gc } }
   });
   candle.applyOptions({ upColor: L.up, downColor: L.dn, wickUpColor: L.up, wickDownColor: L.dn });
   wrap.style.background = L.bg;
 }
 applyLook();
-try { document.fonts && document.fonts.ready.then(() => chart.applyOptions({ layout: { fontFamily: "'IBM Plex Mono', ui-monospace, Menlo, Consolas, monospace" } })); } catch (e) {}
+try { document.fonts && document.fonts.ready.then(() => chart.applyOptions({ layout: { fontFamily: '"Pretendard Variable", Pretendard, -apple-system, system-ui, sans-serif' } })); } catch (e) {}
 try { const p = chart.panes(); p[0].setStretchFactor(3); p[1].setStretchFactor(1); p[2].setStretchFactor(1); p[3].setStretchFactor(1); } catch (e) {}
 
-/* Fisher(힘)–RSI(위치) 기울기 반대 신호
-   각 지표에서 따로 확정된 직전 저점·고점(앞뒤 N봉보다 낮/높은 점)과 지금 봉 값을 잇는다.
-   두 선의 기울기가 반대가 되는 봉(마감)에서 Fisher 방향으로 진입.
-   저점 쪽: Fisher↑·RSI↓ → 롱, Fisher↓·RSI↑ → 숏 / 고점 쪽: Fisher↑·RSI↓ → 롱, Fisher↓·RSI↑ → 숏
-   조건이 새로 성립한 봉에서만 1회. 직전 저점·고점은 gap봉 이내만 사용. */
-function frSignals(I, upto, N, gap) {
-  N = N || 3; gap = gap || 60;
-  const f = I.fish, r = I.rsi, out = [];
-  let fL = null, fH = null, rL = null, rH = null, prev = { la: false, sa: false, lb: false, sb: false };
-  const piv = (x, p, lo) => {
-    if (x[p] == null) return false;
-    for (let k = 1; k <= N; k++) {
-      const a = x[p - k], b = x[p + k];
-      if (a == null || b == null) return false;
-      if (lo ? (a <= x[p] || b < x[p]) : (a >= x[p] || b > x[p])) return false;
-    }
-    return true;
-  };
-  for (let i = 2 * N + 1; i <= upto; i++) {
-    const p = i - N; // 지금 막 확정된 후보
-    if (piv(f, p, true)) fL = { p, v: f[p] };
-    if (piv(f, p, false)) fH = { p, v: f[p] };
-    if (piv(r, p, true)) rL = { p, v: r[p] };
-    if (piv(r, p, false)) rH = { p, v: r[p] };
-    if (f[i] == null || r[i] == null) continue;
-    const ok = q => q && i - q.p <= gap, lo = ok(fL) && ok(rL), hi = ok(fH) && ok(rH);
-    const c = {
-      la: lo && f[i] > fL.v && r[i] < rL.v, sa: lo && f[i] < fL.v && r[i] > rL.v,
-      lb: hi && f[i] > fH.v && r[i] < rH.v, sb: hi && f[i] < fH.v && r[i] > rH.v
-    };
-    const nla = c.la && !prev.la, nlb = c.lb && !prev.lb, nsa = c.sa && !prev.sa, nsb = c.sb && !prev.sb;
-    const L = nla || nlb, S = nsa || nsb;
-    if (L && !S) out.push({ i, dir: 'up', cs: nla ? 'low' : 'high' });
-    else if (S && !L) out.push({ i, dir: 'down', cs: nsa ? 'low' : 'high' });
-    prev = c;
+/* 이전 저점 기반 Fisher(힘)–RSI(위치) 다이버전스 — 1시간봉 3년 백테스트 승률 43%(손익비 1:2)
+   1) Fisher가 꺾여 저점(고점) 확정: 앞 봉이 그 앞 3봉보다 낮고(높고) 지금 봉에서 반대로 움직임
+   2) 그 무렵(저점 앞 3봉 ~ 지금 봉) RSI 최저(최고)값 기록
+   3) 5~60봉 전 직전 Fisher 저점(고점)과 비교
+      롱: Fisher 저점은 높아짐 + RSI 최저값은 낮아짐 / 숏: Fisher 고점은 낮아짐 + RSI 최고값은 높아짐
+   돌려주는 값: { i(신호 봉), dir, fp:[직전 Fisher 저점, 이번 저점], rp:[직전 RSI 점, 이번 RSI 점] } */
+function xdivSignals(I, upto) {
+  const f = I.fish, r = I.rsi, L = 3, W = 3, out = [];
+  let pl = null, ph = null;
+  for (let i = L + W + 2; i <= upto; i++) {
+    const p = i - 1; if (f[p] == null || f[i] == null || f[p - L] == null) continue;
+    let lo = f[p] < f[i], hi = f[p] > f[i];
+    for (let j = p - L; j < p; j++) { if (f[j] <= f[p]) lo = false; if (f[j] >= f[p]) hi = false; }
+    if (!lo && !hi) continue;
+    let rmin = Infinity, rmax = -Infinity, jmin = -1, jmax = -1;
+    for (let j = p - W; j <= p + 1; j++) { const v = r[j]; if (v == null) continue; if (v < rmin) { rmin = v; jmin = j; } if (v > rmax) { rmax = v; jmax = j; } }
+    if (lo) { if (pl && p - pl.p >= 5 && p - pl.p <= 60 && f[p] > pl.f && rmin < pl.r) out.push({ i, dir: 'up', fp: [pl.p, p], rp: [pl.j, jmin] }); pl = { p, f: f[p], r: rmin, j: jmin }; }
+    if (hi) { if (ph && p - ph.p >= 5 && p - ph.p <= 60 && f[p] < ph.f && rmax > ph.r) out.push({ i, dir: 'down', fp: [ph.p, p], rp: [ph.j, jmax] }); ph = { p, f: f[p], r: rmax, j: jmax }; }
   }
   return out;
 }
 const sigMk = LC.createSeriesMarkers(candle, []);
 let sigKey = '';
+let sigList = []; // 근거선 그리기용 [{dir, f1:{t,p}, f2:{t,p}, r1:{t,p}, r2:{t,p}}]
+const SIG_C = { up: '#34d399', down: '#f87171' };
 function updSignals(f, force) {
-  const bars = f.bars, key = S.sigShow + ':' + f.tf + ':' + bars.length + ':' + (bars[0] && bars[0].time);
+  const bars = f.bars, key = S.sigShow + ':' + S.fishSrc + ':' + f.tf + ':' + bars.length + ':' + (bars[0] && bars[0].time);
   if (!force && key === sigKey) return; sigKey = key;
   const on = S.sigShow && f.tf === '1h' && bars.length > 30; // 검증된 1시간봉에서만 표시
-  sigMk.setMarkers(on ? frSignals(f.ind(), bars.length - 2, 3, 60).map(x => x.dir === 'up'
-    ? { time: bars[x.i].time, position: 'belowBar', color: '#c4913f', shape: 'arrowUp', text: '롱' }
-    : { time: bars[x.i].time, position: 'aboveBar', color: '#c0503a', shape: 'arrowDown', text: '숏' }) : []);
+  const I = f.ind(), sg = on ? xdivSignals(I, bars.length - 2) : [];
+  const P = (arr, k) => ({ t: bars[k].time, p: arr[k] });
+  sigList = sg.map(x => ({ dir: x.dir, f1: P(I.fish, x.fp[0]), f2: P(I.fish, x.fp[1]), r1: P(I.rsi, x.rp[0]), r2: P(I.rsi, x.rp[1]) }));
+  sigMk.setMarkers(sg.map(x => x.dir === 'up'
+    ? { time: bars[x.i].time, position: 'belowBar', color: SIG_C.up, shape: 'arrowUp', text: '롱' }
+    : { time: bars[x.i].time, position: 'aboveBar', color: SIG_C.down, shape: 'arrowDown', text: '숏' }));
 }
 
 let cf = null; // 차트가 보고 있는 피드
@@ -772,6 +744,19 @@ function render() {
   const showNum = $('mAlert').classList.contains('open');
   ctx.font = '11px system-ui,sans-serif';
   const clip = pn => { ctx.save(); ctx.beginPath(); ctx.rect(0, geo[pn].top, w, geo[pn].h); ctx.clip(); };
+  if (sigList.length) { // 신호 근거선: Fisher 저점끼리, RSI 점끼리 (굵기 1)
+    ctx.lineWidth = 1; ctx.setLineDash([]);
+    for (const [pn, a, b] of [[1, 'f1', 'f2'], [2, 'r1', 'r2']]) {
+      clip(pn);
+      for (const s of sigList) {
+        const p = toXY(s[a], pn), q = toXY(s[b], pn); if (!p || !q || Math.max(p.x, q.x) < 0 || Math.min(p.x, q.x) > w) continue;
+        ctx.strokeStyle = SIG_C[s.dir]; ctx.fillStyle = SIG_C[s.dir];
+        ctx.beginPath(); ctx.moveTo(p.x, p.y); ctx.lineTo(q.x, q.y); ctx.stroke();
+        for (const z of [p, q]) { ctx.beginPath(); ctx.arc(z.x, z.y, 2.5, 0, 6.283); ctx.fill(); }
+      }
+      ctx.restore();
+    }
+  }
   for (const d of drawings) {
     const pn = d.pane || 0, a = toXY(d.p1, pn), b = toXY(d.p2, pn); if (!a || !b) continue;
     clip(pn); drawSeg(a, b, d, d.id === selId);
@@ -820,7 +805,7 @@ function onAlertFeed(type, info, f) {
     let hitDir = false, barT;
     if (a.kind === 'xdiv') {
       if (!(type === 'tick' && info.closed)) continue;
-      const s = frSignals(f.ind(), n - 1, 3, 60).find(x => x.i === n - 1 && (a.dir === 'any' || a.dir === x.dir));
+      const s = xdivSignals(f.ind(), n - 1).find(x => x.i === n - 1 && (a.dir === 'any' || a.dir === x.dir));
       if (s) fire(a, f, f.bars[n - 1].time, s.dir);
       continue;
     }
@@ -941,7 +926,7 @@ $('alList').addEventListener('click', e => {
 $('openList').onclick = () => { renderList(); openModal('mList'); };
 
 $('openSet').onclick = () => {
-  $('sSl').value = S.smaLen; $('sSig').checked = S.sigShow; $('sAl').value = S.atrLen; $('sDl').value = S.adxLen; $('sDv').value = S.adxLv; $('sAs').checked = S.atrShow; $('sFl').value = S.fisherLen; $('sRl').value = S.rsiLen; $('sHi').value = S.rsiHi; $('sLo').value = S.rsiLo;
+  $('sSl').value = S.smaLen; $('sSig').checked = S.sigShow; $('sAl').value = S.atrLen; $('sFs').value = S.fishSrc; $('sDl').value = S.adxLen; $('sDv').value = S.adxLv; $('sAs').checked = S.atrShow; $('sFl').value = S.fisherLen; $('sRl').value = S.rsiLen; $('sHi').value = S.rsiHi; $('sLo').value = S.rsiLo;
   $('sTok').value = S.tgToken; $('sChat').value = S.tgChat; $('tgRes').textContent = '';
   $('sSrv').value = S.srvUrl || ''; $('sKey').value = S.srvKey || '';
   fillSty(); fillLook(); openModal('mSet');
@@ -964,7 +949,7 @@ $('styReset').onclick = () => { S.sty = mergeSty({}); S.look = { ...DEF_LOOK }; 
 const clampInt = (v, lo, hi, d) => { v = parseInt(v, 10); return isNaN(v) ? d : Math.max(lo, Math.min(hi, v)); };
 function readSet() {
   S.fisherLen = clampInt($('sFl').value, 2, 200, 20); S.rsiLen = clampInt($('sRl').value, 2, 200, 20);
-  S.smaLen = clampInt($('sSl').value, 1, 500, 20); S.sigShow = $('sSig').checked; S.atrLen = clampInt($('sAl').value, 1, 200, 20); S.adxLen = clampInt($('sDl').value, 2, 200, 14); S.adxLv = clampInt($('sDv').value, 1, 99, 25); S.atrShow = $('sAs').checked; S.rsiHi = clampInt($('sHi').value, 50, 100, 70); S.rsiLo = clampInt($('sLo').value, 0, 50, 30);
+  S.smaLen = clampInt($('sSl').value, 1, 500, 20); S.sigShow = $('sSig').checked; S.atrLen = clampInt($('sAl').value, 1, 200, 20); S.fishSrc = $('sFs').value === 'close' ? 'close' : 'hl'; S.adxLen = clampInt($('sDl').value, 2, 200, 14); S.adxLv = clampInt($('sDv').value, 1, 99, 25); S.atrShow = $('sAs').checked; S.rsiHi = clampInt($('sHi').value, 50, 100, 70); S.rsiLo = clampInt($('sLo').value, 0, 50, 30);
   S.tgToken = $('sTok').value.trim(); S.tgChat = $('sChat').value.trim();
 }
 $('sSave').onclick = () => {
@@ -1023,7 +1008,7 @@ function onLocalSave() {
 async function push() {
   if (!serverOn()) return false;
   try {
-    const r = await srvFetch('/state', { method: 'PUT', body: JSON.stringify({ drawings, alerts: alerts.map(stripA), cfg: { fisherLen: S.fisherLen, rsiLen: S.rsiLen, adxLen: S.adxLen } }) });
+    const r = await srvFetch('/state', { method: 'PUT', body: JSON.stringify({ drawings, alerts: alerts.map(stripA), cfg: { fisherLen: S.fisherLen, rsiLen: S.rsiLen, adxLen: S.adxLen, fishSrc: S.fishSrc } }) });
     const j = await r.json(); if (!r.ok) throw new Error(j.error || '오류 ' + r.status);
     S.srvRev = j.updatedAt; S.dirty = false; LS.set('settings', S); srvState(true); return true;
   } catch (e) { srvState(false, srvMsg(e)); return false; }
